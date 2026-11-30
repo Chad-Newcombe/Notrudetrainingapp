@@ -116,21 +116,26 @@ html[data-coach="riff"] {
 }
 
 :root {
-  --app-canvas: var(--coach-light-canvas);
-  --app-raised: var(--coach-light-raised);
-  --app-raised-strong: var(--coach-light-raised-strong);
-  --app-text: var(--coach-light-text);
-  --app-muted: var(--coach-light-muted);
-  --app-line: var(--coach-light-line);
-  --app-accent: var(--coach-light-accent);
-  --app-on-accent: var(--coach-light-on-accent);
-  --app-focus: var(--coach-light-accent);
+  --app-canvas: #f2efea;
+  --app-raised: #ffffff;
+  --app-raised-strong: #e9e4dc;
+  --app-text: #161514;
+  --app-text-2: #3b3834;
+  --app-muted: #5e5a55;
+  --app-line: #ddd7cf;
+  --app-accent: #e5532d;
+  --app-on-accent: #ffffff;
+  --app-focus: #161514;
+  --app-selected: #d9d1f2;
+  --app-solid: #d3dce4;
+  --app-tag-text: #161514;
+  --app-pro: #c8372d;
   --app-complete: #2f7b64;
-  --radius-pill: 999px;
-  --radius-panel: 18px;
-  --radius-control: 10px;
-  --font-body: var(--font-figtree), "Helvetica Neue", sans-serif;
-  --font-display: var(--font-body);
+  --radius-pill: 0px;
+  --radius-panel: 0px;
+  --radius-control: 0px;
+  --font-body: var(--font-inter), "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-body);
 
   /* Compatibility aliases while the remaining screens move to semantic tokens. */
   --page-bg: var(--app-canvas);
@@ -160,30 +165,38 @@ html[data-coach="riff"] {
 
 html[data-appearance="dark"],
 .theme-dark {
-  --app-canvas: var(--coach-dark-canvas);
-  --app-raised: var(--coach-dark-raised);
-  --app-raised-strong: var(--coach-dark-raised-strong);
-  --app-text: var(--coach-dark-text);
-  --app-muted: var(--coach-dark-muted);
-  --app-line: var(--coach-dark-line);
-  --app-accent: var(--coach-dark-accent);
-  --app-on-accent: var(--coach-dark-on-accent);
-  --app-focus: var(--coach-dark-accent);
+  --app-canvas: #161514;
+  --app-raised: #201e1c;
+  --app-raised-strong: #2b2926;
+  --app-text: #f2efea;
+  --app-text-2: #d6d1ca;
+  --app-muted: #a9a39b;
+  --app-line: #3b3834;
+  --app-accent: #f0693f;
+  --app-on-accent: #161514;
+  --app-focus: #f2efea;
+  --app-selected: #d9d1f2;
+  --app-solid: #d3dce4;
+  --app-pro: #ff6b5e;
   --app-complete: #75c8a8;
 }
 
 @media (prefers-color-scheme: dark) {
   html[data-appearance="system"] {
-    --app-canvas: var(--coach-dark-canvas);
-    --app-raised: var(--coach-dark-raised);
-    --app-raised-strong: var(--coach-dark-raised-strong);
-    --app-text: var(--coach-dark-text);
-    --app-muted: var(--coach-dark-muted);
-    --app-line: var(--coach-dark-line);
-    --app-accent: var(--coach-dark-accent);
-    --app-on-accent: var(--coach-dark-on-accent);
-    --app-focus: var(--coach-dark-accent);
-    --app-complete: #75c8a8;
+    --app-canvas: #161514;
+  --app-raised: #201e1c;
+  --app-raised-strong: #2b2926;
+  --app-text: #f2efea;
+  --app-text-2: #d6d1ca;
+  --app-muted: #a9a39b;
+  --app-line: #3b3834;
+  --app-accent: #f0693f;
+  --app-on-accent: #161514;
+  --app-focus: #f2efea;
+  --app-selected: #d9d1f2;
+  --app-solid: #d3dce4;
+  --app-pro: #ff6b5e;
+  --app-complete: #75c8a8;
   }
 }
 
@@ -203,7 +216,7 @@ input,
 textarea,
 summary { -webkit-tap-highlight-color: transparent; }
 
-.font-display { font-family: var(--font-body); }
+.font-display, h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; }
 
 .app-shell {
   isolation: isolate;
@@ -456,3 +469,25 @@ html.boot-on .boot { display: block; }
 .settings-room > section, .settings-room > div { border: 1px solid var(--app-line); border-radius: 26px; padding: 1.25rem;
   background: color-mix(in srgb, var(--app-raised), transparent 8%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px -24px rgba(0,0,0,.65); }
+
+/* Reframe style (Jesse's onboarding design): square corners, flat white cards, no shadows or glass.
+   The coach orb is the one rounded, lit thing left: it is the coach's mark. */
+.panel, .floating-tabs, .settings-room > section, .settings-room > div, .bento-done, .edge-back[data-dragging] { box-shadow: none; }
+.floating-tabs, .bento-glass-layer, .bento-glass, .bento-glass-button { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.floating-tabs, .floating-tab, .settings-room > section, .settings-room > div, .bento-tile, .bento-day, .bento-glass, .bento-glass-button, .bento-done, .main-back { border-radius: 0; }
+.settings-room > section, .settings-room > div { background: var(--app-raised); }
+.settings-room::before, .bento-root::before, .bento-sheen, .bento-tile::after, .coach-stage::after { display: none; }
+.coach-choice[aria-pressed="true"] { border-color: var(--app-text); background: var(--app-selected); color: #161514; }
+.floating-tab[aria-current="page"] { color: var(--app-canvas); background: var(--app-text); }
+.coach-stage-label { color: var(--app-muted); text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; }
+.meta-label { text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; font-weight: 600; }
+.bento-root, html[data-appearance="light"] .bento-root { --bento-canvas: var(--app-canvas); --bento-text: var(--app-text); --bento-quiet-text: var(--app-muted);
+  --bento-glass-bg: var(--app-raised); --bento-glass-line: var(--app-line); --bento-glass-top: transparent; --bento-dot-off: var(--app-line);
+  --bento-done-bg: var(--app-text); --bento-done-fg: var(--app-canvas); --bento-veil: color-mix(in srgb, var(--app-canvas), transparent 4%); }
+@media (prefers-color-scheme: light) { html[data-appearance="system"] .bento-root { --bento-canvas: var(--app-canvas); --bento-text: var(--app-text); --bento-glass-bg: var(--app-raised); --bento-glass-line: var(--app-line); --bento-glass-top: transparent; --bento-done-bg: var(--app-text); --bento-done-fg: var(--app-canvas); --bento-veil: color-mix(in srgb, var(--app-canvas), transparent 4%); } }
+.bento-page { animation: none; }
+.tag { display: inline-block; padding: .1rem .4rem; font-size: .7rem; font-weight: 600; color: var(--app-tag-text, #161514); background: var(--app-solid); }
+.tag-early { background: var(--app-selected); }
+.pro-outline { outline: 1.5px solid var(--app-pro); outline-offset: -1.5px; }
+.coach-companion-scene { background: var(--app-raised-strong); }
+.coach-choice[aria-pressed="true"] * { color: #161514; } /* lavender stays light in dark mode, so its text stays dark */

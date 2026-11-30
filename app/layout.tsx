@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { AccountProvider } from "@/components/account/AccountProvider";
 import { BOOT_SCRIPT, BootSplash } from "@/components/shell/BootSplash";
@@ -7,11 +7,8 @@ import { BOOT_CLOUD, BOOT_ORB, BOOT_RING } from "@/lib/brand/boot-art";
 import { EdgeSwipeBack } from "@/components/shell/EdgeSwipeBack";
 import { AppThemeProvider } from "@/components/theme/AppThemeProvider";
 
-const figtree = Figtree({
-  subsets: ["latin"],
-  variable: "--font-figtree",
-  display: "swap",
-});
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-space-grotesk", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Not Rude Training",
@@ -28,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#121212",
+  themeColor: "#f2efea",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -46,7 +43,7 @@ export default function RootLayout({
       lang="en"
       data-coach="river"
       data-appearance="system"
-      className={figtree.variable}
+      className={`${inter.variable} ${spaceGrotesk.variable}`}
       suppressHydrationWarning // BOOT_SCRIPT adds boot-on before React hydrates
     >
       <body className="antialiased">

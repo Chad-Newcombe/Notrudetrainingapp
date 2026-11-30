@@ -100,9 +100,9 @@ function ScheduleRow({
         ) : log?.status === "skipped" ? (
           <span className="text-xs font-semibold text-[var(--app-muted)]">Skipped</span>
         ) : isToday ? (
-          <span className="rounded-full bg-[color-mix(in_srgb,var(--app-accent),transparent_82%)] px-2.5 py-1 text-xs font-semibold text-[var(--app-accent)]">Today</span>
+          <span className="bg-[var(--app-text)] px-2 py-0.5 text-xs font-semibold text-[var(--app-canvas)]">Today</span>
         ) : session ? (
-          <span className="block size-2.5 rounded-full bg-[var(--app-accent)]" aria-label="Scheduled" />
+          <span className="block size-2.5 bg-[var(--app-accent)]" aria-label="Scheduled" />
         ) : null}
       </div>
     </article>

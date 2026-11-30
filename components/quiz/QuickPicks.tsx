@@ -24,8 +24,8 @@ export function QuickPicks({ label, options, value, onChange }: {
         const on = picked.includes(option);
         return (
           <button key={option} type="button" aria-pressed={on} onClick={() => onChange(togglePick(value, option))}
-            className={`min-h-10 rounded-full border px-4 text-sm font-medium transition-colors ${on
-              ? "border-[var(--app-accent)] bg-[color-mix(in_srgb,var(--app-accent),transparent_82%)] text-[var(--app-text)]"
+            className={`min-h-10 border px-4 text-sm font-medium transition-colors ${on
+              ? "border-[var(--app-text)] bg-[var(--app-selected)] text-[#161514]"
               : "border-[var(--app-line)] bg-[var(--app-raised)] text-[var(--app-muted)]"}`}>
             {option}
           </button>
