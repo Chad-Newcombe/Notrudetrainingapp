@@ -3,7 +3,7 @@ import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { AccountProvider } from "@/components/account/AccountProvider";
 import { BOOT_SCRIPT, BootSplash } from "@/components/shell/BootSplash";
-import { BOOT_CLOUD, BOOT_ORB, BOOT_RING } from "@/lib/brand/boot-art";
+import { BOOT_MARK } from "@/lib/brand/boot-art";
 import { EdgeSwipeBack } from "@/components/shell/EdgeSwipeBack";
 import { AppThemeProvider } from "@/components/theme/AppThemeProvider";
 
@@ -47,7 +47,7 @@ export default function RootLayout({
       suppressHydrationWarning // BOOT_SCRIPT adds boot-on before React hydrates
     >
       <body className="antialiased">
-        <BootSplash orb={BOOT_ORB} ring={BOOT_RING} cloud={BOOT_CLOUD} />
+        <BootSplash mark={BOOT_MARK} />
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
         {previewBuild && (
           <p className="border-b-2 border-black bg-[var(--voltage)] px-3 py-1 text-center font-mono text-xs font-bold text-black">
