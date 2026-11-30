@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { HealthConnections } from "@/components/progress/HealthConnections";
+import { RealRunsCard } from "@/components/health/RealRunsCard";
 import { appleHealthAvailable, readBody } from "@/lib/health/runs";
 import { firstRead, formatPace, usableRuns } from "@/lib/running/first-read";
 import { METERS_PER_MILE, type RunSummary, type RunningRecord } from "@/lib/running/types";
@@ -62,6 +63,8 @@ export function HealthMetrics() {
         <h1 className="text-[2.125rem] font-semibold leading-[1.05] tracking-[-0.03em] text-[var(--app-text)]">Your running</h1>
         <p className="text-[17px] text-[var(--app-text-2)]">From {runs.length} {record?.sample ? "sample " : ""}{runs.length === 1 ? "run" : "runs"}{record?.sample ? "" : " in Apple Health"}. What we notice, and how sure we are.</p>
       </header>
+
+      {record ? <RealRunsCard record={record} onDone={() => void getRunning().then(setRecord)} /> : null}
 
       {!runs.length ? (
         <p className="bg-[var(--app-raised)] p-4 text-base text-[var(--app-text)]">No runs yet. <Link href="/?start=1" className="font-semibold underline underline-offset-4">Connect Apple Health</Link> and they&apos;ll show up here.</p>

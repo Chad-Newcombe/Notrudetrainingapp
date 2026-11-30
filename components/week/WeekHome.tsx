@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { CoachAvatar } from "@/components/coach/CoachAvatar";
+import { RealRunsCard } from "@/components/health/RealRunsCard";
 import { getCoach } from "@/lib/coaches/presets";
 import { DAY_LABELS, dayIndexInPlanWeek } from "@/lib/dates";
 import { appleHealthAvailable, mergeRuns, readRuns } from "@/lib/health/runs";
@@ -87,6 +88,8 @@ export function WeekHome({ profile, plan, logs, reload }: Props) {
         </div>
         <Link href="/more" aria-label="More" className="flex size-11 items-center justify-center border border-[var(--app-line)] bg-[var(--app-raised)] text-[var(--app-text)]"><Ellipsis size={20} aria-hidden /></Link>
       </header>
+
+      {record ? <RealRunsCard record={record} onDone={() => void refresh().then(reload)} /> : null}
 
       {today == null ? (
         <section className="flex flex-col gap-3 bg-[var(--app-text)] p-5 text-[var(--app-canvas)]">

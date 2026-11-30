@@ -150,7 +150,9 @@ export function Onboarding() {
         <p className="mt-2">Sell or share your data. Delete everything any time.</p>
       </div>
       {why ? <p className="text-[15px] text-[var(--app-text-2)]">Apple Health is where your watch already sends your runs, so there&apos;s nothing new to set up. We only read; we never write to it.</p> : null}
-      {!native ? <p className="text-[15px] text-[var(--app-muted)]">Apple Health is only on iPhone. Here you can see how it works with eight weeks of sample runs.</p> : null}
+      {!native ? <p className="text-[15px] text-[var(--app-muted)]">{Capacitor.isNativePlatform()
+        ? "This version of the app can't reach Apple Health. Update from TestFlight to use your own runs, or look around with sample runs for now."
+        : "Apple Health is only on iPhone. Here you can see how it works with eight weeks of sample runs."}</p> : null}
       {error ? <p role="alert" className="text-[15px] text-[var(--app-pro)]">{error}</p> : null}
     </Screen>
   );
