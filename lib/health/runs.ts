@@ -59,3 +59,23 @@ export function mergeRuns(saved: RunSummary[], fresh: RunSummary[]): RunSummary[
   for (const run of fresh) byId.set(run.id, run);
   return [...byId.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 300);
 }
+
+/** Resting heart rate (last 14 days) and sleep (last 7 nights) for the Health screen, averaged. */
+export async function readBody(now = new Date()): Promise<{ restingHr?: number; sleepHours?: number }> {
+  const since = (days: number) => new Date(now.getTime() - days * DAY).toISOString();
+  const [heart, sleep] = await Promise.all([
+    Health.readSamples({ dataType: "restingHeartRate", startDate: since(14), endDate: now.toISOString(), limit: 30 }).catch(() => ({ samples: [] })),
+    Health.readSamples({ dataType: "sleep", startDate: since(7), endDate: now.toISOString(), limit: 500 }).catch(() => ({ samples: [] })),
+  ]);
+  // Each night is grouped by the day it ends; time in bed and awake don't count as sleep.
+  const nights = new Map<string, number>();
+  for (const s of sleep.samples) {
+    if (s.sleepState === "inBed" || s.sleepState === "awake") continue;
+    const night = s.endDate.slice(0, 10);
+    nights.set(night, (nights.get(night) ?? 0) + Date.parse(s.endDate) - Date.parse(s.startDate));
+  }
+  return {
+    restingHr: heart.samples.length ? Math.round(mean(heart.samples.map((s) => s.value))) : undefined,
+    sleepHours: nights.size ? Math.round((mean([...nights.values()]) / 3_600_000) * 10) / 10 : undefined,
+  };
+}

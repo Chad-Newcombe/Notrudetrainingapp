@@ -147,7 +147,10 @@ export function WeekHome({ profile, plan, logs, reload }: Props) {
       </ol>
 
       <div className="flex flex-col gap-3">
-        <Link href="/checkin" className="flex min-h-12 items-center justify-center border border-[var(--app-text)] px-5 text-[15px] font-semibold text-[var(--app-text)]">Check in</Link>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Link href="/checkin" className="flex min-h-12 items-center justify-center border border-[var(--app-text)] px-5 text-[15px] font-semibold text-[var(--app-text)]">Check in</Link>
+          <Link href="/progress" className="flex min-h-12 items-center justify-center border border-[var(--app-text)] px-5 text-[15px] font-semibold text-[var(--app-text)]">Your running</Link>
+        </div>
         <Link href="/coach" className="flex items-center justify-center gap-2 py-2 text-[15px] text-[var(--app-text-2)]"><CoachAvatar coachId={coach.id} size="xs" />Talk to {coach.name}</Link>
       </div>
       <p className="text-center text-[13px] text-[var(--app-muted)]">A running profile, not a medical assessment.</p>
