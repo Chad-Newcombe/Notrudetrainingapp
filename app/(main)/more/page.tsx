@@ -23,6 +23,9 @@ export default function MorePage() {
 
       <section className="flex flex-col gap-3" aria-labelledby="preferences-heading">
         <h2 id="preferences-heading" className="meta-label">Preferences</h2>
+        <Button href="/?start=1" variant="ghost" className="w-full">
+          Rebuild my week from my runs
+        </Button>
         <Button href="/account" variant="ghost" className="w-full">
           Your account
         </Button>
