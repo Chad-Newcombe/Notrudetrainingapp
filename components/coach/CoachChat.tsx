@@ -6,13 +6,13 @@ import { Inbox } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CoachStage } from "@/components/coach/CoachStage";
+import { CoachAvatar } from "@/components/coach/CoachAvatar";
 import { CoachSwitchSuggestion } from "@/components/coach/CoachSwitchSuggestion";
 import { fixtureCoachFit, isExplicitStyleRequest, validatedCoachFit, type CoachFitSuggestion } from "@/lib/coaches/fit";
 import { CoachSwitcher } from "@/components/coach/CoachSwitcher";
 import { applyPlanEdits, summarizePlanEdits, type PlanEdit } from "@/lib/coach/plan-edit";
 import { PlanUpdateStatus } from "@/components/coach/PlanUpdateStatus";
-import { getCoach, DEFAULT_COACH_ID } from "@/lib/coaches/presets";
+import { getCoach } from "@/lib/coaches/presets";
 import {
   classifyPlanIntent,
   conversationForPlan,
@@ -32,7 +32,7 @@ import { archiveCoachConversation, getCoachConversation, getCoachRelationship, s
 import { storageGeneration } from "@/lib/store/db";
 import { storageScope } from "@/lib/store/storage";
 import { persistCoachMessages, registerCoachSession, trackCoachPlanTransition } from "@/lib/store/coach-conversations";
-import type { CoachConversation, TrainingPlan, UserProfile, WorkoutLog } from "@/lib/types";
+import type { CoachConversation, TrainingPlan, UserProfile, WorkoutLog, CoachId } from "@/lib/types";
 
 type Props = {
   profile: UserProfile;
@@ -65,11 +65,13 @@ export function CoachComposer({
   busy,
   onInput,
   onSubmit,
+  placeholder,
 }: {
   input: string;
   busy: boolean;
   onInput: (value: string) => void;
   onSubmit: (value: string) => void;
+  placeholder?: string;
 }) {
   return (
     <form
@@ -84,6 +86,7 @@ export function CoachComposer({
         id="coach-input"
         autoFocus
         value={input}
+        placeholder={placeholder}
         onChange={(event) => onInput(event.target.value)}
         disabled={busy}
         className="tactile-input min-w-0 flex-1 px-4 py-3 text-base text-[var(--app-text)] placeholder:text-[var(--app-muted)] disabled:opacity-60"
@@ -91,7 +94,7 @@ export function CoachComposer({
       <button
         type="submit"
         disabled={busy || !input.trim()}
-        className="min-h-11 shrink-0 rounded-[var(--radius-control)] border border-transparent bg-[var(--app-text)] px-5 py-3 text-base font-semibold text-[var(--app-canvas)] transition-transform active:scale-[.985] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-focus)] disabled:opacity-45"
+        className="min-h-12 shrink-0 border border-transparent bg-[var(--app-text)] px-5 py-3 text-base font-semibold text-[var(--app-canvas)] transition-transform active:scale-[.985] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-focus)] disabled:opacity-45"
       >
         Send
       </button>
@@ -411,46 +414,58 @@ function CoachChatInner({
     }
   }, [planTransition, conversationId]);
 
+  const coach = getCoach(activeProfile.coachId);
+  const empty = !messages.some((message) => uiMessageText(message));
+  // Ways in for a first message; tapping one sends it.
+  const starters = ["How's my week looking?", "I'm tired today", "Move my next run", "Why this long run?"];
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-h-[calc(100dvh-5rem)] flex-col gap-4">
       {glass ? null : <>
-        <CoachNavigation />
-        <CoachStage coachId={activeProfile.coachId ?? DEFAULT_COACH_ID}
-          label={`Your coach · ${getCoach(activeProfile.coachId).name}`}
-          title="In your corner" description="A place to figure out what fits today."
-          conversation replying={busy} />
+        <header className="flex items-center gap-3">
+          <CoachAvatar coachId={coach.id} size="sm" replying={busy} />
+          <div className="min-w-0 flex-1">
+            <p className="text-lg font-semibold leading-tight text-[var(--app-text)]">{coach.name}</p>
+            <p className="truncate text-sm text-[var(--app-muted)]">{busy ? "Writing…" : coach.vibe}</p>
+          </div>
+          <Link href="/inbox" aria-label="Inbox" className="flex size-11 items-center justify-center border border-[var(--app-line)] bg-[var(--app-raised)] text-[var(--app-text)]"><Inbox size={18} aria-hidden /></Link>
+        </header>
         <CoachSwitcher profile={activeProfile} beforeChange={() => archiveCoachConversation(conversationId)} onChanged={() => router.push("/coach")} />
       </>}
       {storageError && <p role="alert">Couldn’t save your latest messages. Keep this chat open and try again.</p>}
-      {offline && <p className="panel px-3 py-2 text-sm text-[var(--muted)]">
+      {offline && <p className="border border-[var(--app-line)] bg-[var(--app-raised)] px-3 py-2 text-sm text-[var(--app-muted)]">
         You’re offline. Reconnect to get a reply.
       </p>}
 
       <div
         ref={listRef}
-        className={glass ? "coach-conversation !bg-transparent !shadow-none !border-0 flex max-h-[calc(100dvh-24rem)] min-h-24 flex-col gap-3 overflow-y-auto" : "panel coach-conversation flex max-h-[min(52dvh,28rem)] min-h-32 flex-col gap-3 overflow-y-auto p-4"}
+        className={glass ? "coach-conversation !bg-transparent !shadow-none !border-0 flex max-h-[calc(100dvh-24rem)] min-h-24 flex-col gap-3 overflow-y-auto" : "flex flex-1 flex-col gap-3 bg-transparent"}
       >
+        {empty && !glass ? (
+          <div className="flex flex-1 flex-col justify-end gap-4 pb-2">
+            <p className="text-[17px] leading-relaxed text-[var(--app-text-2)]">Ask {coach.name} anything about your running: a run that felt off, a week that changed, what a session is for.</p>
+            <div className="flex flex-wrap gap-2">
+              {starters.map((starter) => (
+                <button key={starter} type="button" disabled={busy || sessionClosed} onClick={() => void submit(starter)}
+                  className="min-h-10 border border-[var(--app-line)] bg-[var(--app-raised)] px-3.5 text-[15px] text-[var(--app-text)]">{starter}</button>
+              ))}
+            </div>
+          </div>
+        ) : null}
         {messages.map((message) => (
-          <MessageBubble key={message.id} message={message} />
+          <MessageBubble key={message.id} message={message} coachId={coach.id} />
         ))}
         {busy && (
-          <p className="text-sm text-[var(--muted)]" aria-live="polite">
-            Coach is typing…
+          <p className="text-sm text-[var(--app-muted)]" aria-live="polite">
+            {coach.name} is writing…
           </p>
         )}
       </div>
 
       {error ? (
-        <div
-          className="panel flex flex-col gap-2 px-4 py-3 text-sm text-[var(--ink)]"
-          role="alert"
-        >
-          <p>Coach couldn&apos;t respond right now. Nothing you typed was lost.</p>
-          <button
-            type="button"
-            onClick={() => retry()}
-            className="self-start font-semibold text-[var(--ink-strong)] underline-offset-4 hover:underline"
-          >
+        <div className="flex flex-col gap-2 border border-[var(--app-line)] bg-[var(--app-raised)] px-4 py-3 text-sm text-[var(--app-text)]" role="alert">
+          <p>{coach.name} couldn&apos;t reply right now. Nothing you typed was lost.</p>
+          <button type="button" onClick={() => retry()} className="self-start font-semibold text-[var(--app-text)] underline underline-offset-4">
             Try again
           </button>
         </div>
@@ -467,26 +482,24 @@ function CoachChatInner({
 
       {fitSuggestion && <CoachSwitchSuggestion suggestion={fitSuggestion} profile={activeProfile} conversationId={conversationId}
         disabled={status === "submitted" || status === "streaming"} onStay={stayWithCoach} onSwitched={() => router.push("/coach")} />}
-      <CoachComposer input={input} busy={busy || sessionClosed} onInput={setInput} onSubmit={(value) => void submit(value)} />
+      <div className={glass ? "" : "sticky bottom-0 -mx-5 border-t border-[var(--app-line)] bg-[var(--app-canvas)] px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3"}>
+        <CoachComposer input={input} busy={busy || sessionClosed} onInput={setInput} onSubmit={(value) => void submit(value)} placeholder={`Message ${coach.name}`} />
+      </div>
     </div>
   );
 }
 
-function MessageBubble({ message }: { message: UIMessage }) {
+function MessageBubble({ message, coachId }: { message: UIMessage; coachId: CoachId }) {
   const isUser = message.role === "user";
   const text = uiMessageText(message);
   if (!text) return null;
-
+  if (isUser) return (
+    <div className="ml-auto max-w-[85%] whitespace-pre-line bg-[var(--app-text)] px-4 py-3 text-base leading-relaxed text-[var(--app-canvas)]">{text}</div>
+  );
   return (
-    <div
-      className={`max-w-[90%] whitespace-pre-line rounded-[var(--radius-panel)] px-4 py-3 text-base leading-relaxed ${
-        isUser
-          ? "ml-auto border border-[var(--app-line)] bg-[var(--app-raised-strong)] text-[var(--app-text)]"
-          : "mr-auto border border-[var(--app-line)] bg-[var(--app-raised)] text-[var(--app-text)]"
-      }`}
-    >
-      {text}
+    <div className="mr-auto flex max-w-[92%] items-start gap-2.5">
+      <CoachAvatar coachId={coachId} size="xs" className="mt-1" />
+      <div className="whitespace-pre-line border border-[var(--app-line)] bg-[var(--app-raised)] px-4 py-3 text-base leading-relaxed text-[var(--app-text)]">{text}</div>
     </div>
   );
 }
-

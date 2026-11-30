@@ -91,7 +91,7 @@ export function HealthConnections() {
   return (
     <section className="flex flex-col gap-3" aria-labelledby="health-connections-title">
       <div>
-        <h2 id="health-connections-title" className="text-xl font-bold text-[var(--app-text)]">Health connections</h2>
+        <h2 id="health-connections-title" className="eyebrow">Health connections</h2>
         <p className="mt-1 text-sm leading-relaxed text-[var(--app-muted)]">
           Bring completed activities into your coaching context. Connections are optional.
         </p>
@@ -108,7 +108,7 @@ export function HealthConnections() {
             : isStrava && status === null
               ? "Checking"
               : isStrava && status?.configured === false
-                ? "Not configured"
+                ? "Coming soon"
                 : source.mode === "oauth" || (isApple && appleReady)
                   ? "Available"
                   : "Requires app";
@@ -125,7 +125,7 @@ export function HealthConnections() {
               </div>
 
               {isStrava && status?.configured === false ? (
-                <p className="text-sm leading-relaxed text-[var(--app-muted)]">Strava isn’t available yet. It’s coming soon.</p>
+                <p className="text-sm leading-relaxed text-[var(--app-muted)]">Strava isn’t available yet. Until then, Strava runs that sync to Apple Health come in that way.</p>
               ) : null}
 
               {isConnected && connection?.sampleSummary ? (
@@ -142,7 +142,7 @@ export function HealthConnections() {
                       {busy === "disconnect" ? "Disconnecting…" : "Disconnect"}
                     </Button>
                   </div>
-                ) : !user ? (
+                ) : status?.configured === false ? null : !user ? (
                   <Button href="/account?health=strava" variant="ghost" className="w-full">Sign in to connect</Button>
                 ) : status === null ? (
                   <Button variant="ghost" className="w-full" disabled>Checking availability…</Button>

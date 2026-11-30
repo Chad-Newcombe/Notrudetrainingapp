@@ -34,7 +34,7 @@ it("groups literal entries by coach", async () => {
   expect(riverGroup.getByText("Avoids: pep talks")).toBeVisible();
   expect(riverGroup.queryByText(/Skip the cheering/)).toBeNull();
   expect(within(await group("Jax")).getByText("You said: “Skip the cheering”")).toBeVisible();
-  expect(within(await group("Sol")).getByText("Nothing saved yet.")).toBeVisible();
+  expect(screen.queryByRole("region", { name: "Sol's memory" })).toBeNull(); // coaches with nothing saved are left out
   expect(document.body.textContent).not.toMatch(/Immutable core|Cannot become/);
 });
 
@@ -56,7 +56,9 @@ it("shows a safe empty state for corrupt memory", async () => {
   const db = await getDb();
   await db.put("coachRelationships", { coachId: "river", learnedPreferences: "broken" } as never);
   render(createElement(CoachMemoryManager));
-  expect(within(await group("River")).getByText("Nothing saved yet.")).toBeVisible();
+  // River's broken record is treated as empty and left out; the rest still shows.
+  expect(within(await group("Jax")).getByText("You said: “Skip the cheering”")).toBeVisible();
+  expect(screen.queryByRole("region", { name: "River's memory" })).toBeNull();
 });
 
 it("keeps a fact coach-local until the user shares it, then appends it once", async () => {

@@ -43,7 +43,7 @@ export function AppearanceControl({
 
   return (
     <section aria-labelledby="appearance-heading">
-      <h2 id="appearance-heading" className="text-base font-semibold text-[var(--app-text)]">Appearance</h2>
+      <h2 id="appearance-heading" className="eyebrow">Appearance</h2>
       <p className="mt-1 text-sm text-[var(--app-muted)]">Use your device setting or choose a mode for Not Rude Training.</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {choices.map((choice) => {

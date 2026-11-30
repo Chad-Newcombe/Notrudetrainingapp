@@ -57,9 +57,9 @@ describe("HealthConnections", () => {
 
     render(createElement(HealthConnections));
 
-    expect(await screen.findByText("Not configured", { selector: ".health-status" })).toBeInTheDocument();
+    expect(await screen.findByText("Coming soon", { selector: ".health-status" })).toBeInTheDocument();
     expect(screen.getByText(/Strava isn’t available yet/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Not configured" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Not configured" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Connect Strava" })).not.toBeInTheDocument();
   });
 });
