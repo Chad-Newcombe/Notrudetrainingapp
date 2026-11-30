@@ -30,14 +30,14 @@ const GOALS: { id: RunningGoal; label: string }[] = [
 // Survives the reload after Continue with Apple, so the runner lands back on their plan.
 const RESUME_KEY = "notrude-onboarding";
 
-function Screen({ step, eyebrow, title, intro, children, footer }: { step: Step; eyebrow?: string; title: string; intro?: string; children?: ReactNode; footer: ReactNode }) {
+function Screen({ step, eyebrow, title, intro, children, footer, center = false }: { step: Step; eyebrow?: string; title: string; intro?: string; children?: ReactNode; footer: ReactNode; center?: boolean }) {
   const progress = PROGRESS[step];
   return (
     <main className="flex min-h-[100dvh] flex-col bg-[var(--app-canvas)] px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
       {progress !== undefined ? <ProgressDots total={6} current={progress} /> : null}
-      <div className="mt-10 flex flex-1 flex-col gap-5">
+      <div className={`mt-10 flex flex-1 flex-col gap-5 ${center ? "justify-center pb-16" : ""}`}>
         {eyebrow ? <p className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">{eyebrow}</p> : null}
-        <h1 className="text-[2.125rem] font-semibold leading-[1.05] tracking-[-0.03em] text-[var(--app-text)]">{title}</h1>
+        <h1 className={`${center ? "text-[2.75rem]" : "text-[2.125rem]"} font-semibold leading-[1.03] tracking-[-0.035em] text-[var(--app-text)]`}>{title}</h1>
         {intro ? <p className="text-[17px] leading-relaxed text-[var(--app-text-2)]">{intro}</p> : null}
         {children}
       </div>
@@ -130,7 +130,7 @@ export function Onboarding() {
   }
 
   if (step === "welcome") return (
-    <Screen step={step} title="The coach that listens." intro="We watch how you run before we ask you anything. Then we speak up only when it matters."
+    <Screen step={step} center title="The coach that listens." intro="We watch how you run before we ask you anything. Then we speak up only when it matters."
       footer={<><Button className="w-full" onClick={() => setStep("connect")}>Get started</Button><TextLink href="/account">I already have an account</TextLink></>}>
       <div aria-hidden className="order-first flex gap-1.5">{["--app-selected", "--app-solid", "--app-selected", "--app-accent", "--app-solid", "--app-selected", "--app-text"].map((token, i) => <span key={i} className="size-6" style={{ background: `var(${token})` }} />)}</div>
     </Screen>
@@ -244,7 +244,7 @@ export function Onboarding() {
         ))}
       </ol>
       <section aria-labelledby="voice-heading" className="flex flex-col gap-3">
-        <h2 id="voice-heading" className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">Your coach&apos;s voice</h2>
+        <h2 id="voice-heading" className="eyebrow">Your coach&apos;s voice</h2>
         <div role="radiogroup" aria-label="Coach voice" className="grid grid-cols-3 gap-2">
           {COACH_PRESETS.map((option) => (
             <button key={option.id} type="button" role="radio" aria-checked={coachId === option.id} onClick={() => setCoachId(option.id)}

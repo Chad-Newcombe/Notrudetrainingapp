@@ -463,3 +463,5 @@ html.boot-on .boot { display: block; }
 .pro-outline { outline: 1.5px solid var(--app-pro); outline-offset: -1.5px; }
 .coach-companion-scene { background: var(--app-raised-strong); }
 .coach-choice[aria-pressed="true"] * { color: #161514; } /* lavender stays light in dark mode, so its text stays dark */
+/* Small uppercase labels, also when they are headings (the h1-h3 rule above would give them the display face). */
+.eyebrow { font-family: var(--font-body); font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--app-muted); }

@@ -122,6 +122,6 @@ export async function POST(req: Request) {
   return streamText({ ...reply, maxOutputTokens: asksForDetail(userText) ? 450 : 220 }).toUIMessageStreamResponse({
     sendReasoning: false,
     headers: planChange ? header(null) : undefined,
-    onError: () => "Your local coach is unavailable. Check that Ollama is running and try again.",
+    onError: (error) => { console.error("coach reply failed", error); return "Your coach can’t reply right now. Try again in a few minutes."; },
   });
 }

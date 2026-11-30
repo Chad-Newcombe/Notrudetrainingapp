@@ -89,6 +89,6 @@ export async function POST(req: Request) {
     return Response.json({ ...insight, source: "model" });
   } catch (error) {
     console.error("Coach insight failed:", error instanceof Error ? error.message : error);
-    return Response.json({ error: "Your coach is unavailable. Check that Ollama is running and try again." }, { status: 503 });
+    return Response.json({ error: "Your coach can’t reply right now. Try again in a few minutes." }, { status: 503 });
   }
 }

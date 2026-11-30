@@ -90,7 +90,7 @@ function CheckIn() {
       </div>
       {needsPart ? (
         <section aria-labelledby="where" className="flex flex-col gap-3">
-          <h2 id="where" className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">Where?</h2>
+          <h2 id="where" className="eyebrow">Where?</h2>
           <div className="flex flex-wrap gap-2">
             {BODY_PARTS.map((p) => (
               <button key={p} type="button" disabled={busy} onClick={() => { setPart(p); void send("sore", p); }}
