@@ -37,12 +37,12 @@ async function summarize(workout: Workout): Promise<RunSummary> {
   };
 }
 
-/** Asks iOS for read access, then summarizes up to `limit` runs from the last 12 weeks, newest first. */
-export async function readRuns(onProgress?: (found: number) => void, now = new Date(), limit = 60): Promise<RunSummary[]> {
+/** Asks iOS for read access, then summarizes up to `limit` runs from the last `days` days, newest first. */
+export async function readRuns(onProgress?: (found: number) => void, now = new Date(), limit = 60, days = 84): Promise<RunSummary[]> {
   const { available, reason } = await Health.isAvailable();
   if (!available) throw new Error(reason || "Apple Health isn’t available on this device.");
   await Health.requestAuthorization({ read: [...READ], requestHistoryAccess: true });
-  const range = { startDate: new Date(now.getTime() - 84 * DAY).toISOString(), endDate: now.toISOString(), limit: 200 };
+  const range = { startDate: new Date(now.getTime() - days * DAY).toISOString(), endDate: now.toISOString(), limit: 200 };
   const lists = await Promise.all((["running", "runningTreadmill"] as const).map((workoutType) =>
     Health.queryWorkouts({ ...range, workoutType }).then((result) => result.workouts, () => [] as Workout[])));
   const workouts = lists.flat().sort((a, b) => b.startDate.localeCompare(a.startDate)).slice(0, limit);
@@ -51,4 +51,11 @@ export async function readRuns(onProgress?: (found: number) => void, now = new D
   // A few at a time, so a long history doesn't open hundreds of HealthKit queries at once.
   for (let i = 0; i < workouts.length; i += 6) runs.push(...await Promise.all(workouts.slice(i, i + 6).map(summarize)));
   return runs;
+}
+
+/** New runs from the last two weeks merged into what's saved, newest first, keeping at most 300. */
+export function mergeRuns(saved: RunSummary[], fresh: RunSummary[]): RunSummary[] {
+  const byId = new Map(saved.map((run) => [run.id, run]));
+  for (const run of fresh) byId.set(run.id, run);
+  return [...byId.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 300);
 }

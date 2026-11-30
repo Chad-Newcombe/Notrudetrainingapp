@@ -26,12 +26,30 @@ export const coachRelationshipSchema = z.object({
   rejectedPatterns: z.array(memoryText).max(200),
   declinedSwitchSuggestion: z.boolean(), updatedAt: stamp,
 });
+const planSession = z.object({
+  id,
+  dayIndex: z.number().int().min(0).max(6),
+  title: text,
+  rationale: text,
+  steps: z.array(z.object({ name: text, detail: text, durationMin: z.number().finite().optional() })).max(100),
+  intensity: z.enum(["easy", "moderate", "hard"]),
+});
 const runningRecord = z.object({
   runs: z.array(z.object({
     id, startedAt: stamp, kind: z.enum(["outdoor", "treadmill"]),
     durationSec: z.number().finite().min(0).max(172_800), distanceM: z.number().finite().min(0).max(500_000),
     hrThirds: z.tuple([z.number(), z.number(), z.number()]).optional(), cadenceSpm: z.number().finite().optional(), source: z.string().max(120).optional(),
   })).max(300),
+  checkins: z.array(z.object({
+    id, createdAt: stamp, sessionId: id.optional(), feel: z.enum(["good", "tired", "off", "sore", "pain", "busy"]),
+    bodyPart: z.enum(["foot", "ankle", "shin", "calf", "knee", "hamstring", "quad", "hip", "back"]).optional(), note: z.string().max(280).optional(),
+  })).max(500).optional(),
+  adjustments: z.array(z.object({
+    id, createdAt: stamp, sessionId: id, rule: z.string().max(40), before: planSession, after: planSession,
+    explanation: z.string().max(600), status: z.enum(["applied", "undone"]),
+  })).max(500).optional(),
+  dismissed: z.array(z.string().max(120)).max(500).optional(),
+  clearedAt: stamp.optional(),
   goal: z.enum(["race", "consistency", "comeback", "none"]).optional(),
   race: z.object({ date: z.string().max(20), distance: z.string().max(40) }).optional(),
   email: z.string().max(320).optional(),
@@ -61,14 +79,7 @@ const profile = z.object({
 });
 const plan = z.object({
   id, weekStartIso: stamp, generatedFromGoal: text,
-  sessions: z.array(z.object({
-    id,
-    dayIndex: z.number().int().min(0).max(6),
-    title: text,
-    rationale: text,
-    steps: z.array(z.object({ name: text, detail: text, durationMin: z.number().finite().optional() })).max(100),
-    intensity: z.enum(["easy", "moderate", "hard"]),
-  })).max(50),
+  sessions: z.array(planSession).max(50),
 });
 const coachNote = z.object({ key: id, coachId: coach, text: z.string().max(2_000), createdAt: stamp });
 const coachNotes = z.object({ daily: coachNote.optional(), weekly: coachNote.optional(), checkin: coachNote.optional() });

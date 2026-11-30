@@ -4,12 +4,12 @@ import type { CoachId } from "@/lib/types";
 
 type Props = {
   coachId: CoachId;
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
   replying?: boolean;
   className?: string;
 };
 
-const sizes = { sm: 40, md: 64, lg: 96, xl: 128 };
+const sizes = { xs: 22, sm: 40, md: 64, lg: 96, xl: 128 };
 
 /** The coach's glowing orb. Decorative: the coach's name is always shown next to it. */
 export function CoachAvatar({ coachId, size = "md", replying = false, className = "" }: Props) {
