@@ -26,6 +26,18 @@ export const coachRelationshipSchema = z.object({
   rejectedPatterns: z.array(memoryText).max(200),
   declinedSwitchSuggestion: z.boolean(), updatedAt: stamp,
 });
+const runningRecord = z.object({
+  runs: z.array(z.object({
+    id, startedAt: stamp, kind: z.enum(["outdoor", "treadmill"]),
+    durationSec: z.number().finite().min(0).max(172_800), distanceM: z.number().finite().min(0).max(500_000),
+    hrThirds: z.tuple([z.number(), z.number(), z.number()]).optional(), cadenceSpm: z.number().finite().optional(), source: z.string().max(120).optional(),
+  })).max(300),
+  goal: z.enum(["race", "consistency", "comeback", "none"]).optional(),
+  race: z.object({ date: z.string().max(20), distance: z.string().max(40) }).optional(),
+  email: z.string().max(320).optional(),
+  syncedAt: stamp,
+  sample: z.boolean().optional(),
+});
 const profile = z.object({
   goalText: text,
   intakeBrief: intakeBriefSchema.optional(),
@@ -103,7 +115,7 @@ export function canWriteRecord(current: unknown, record: StoredRecord): boolean 
 
 export function validRecordKey(collection: Collection, key: string): boolean {
   if (!id.safeParse(key).success) return false;
-  if (collection === "meta") return ["profile", "plan", "plan-history", "coach-notes", "coach-conversation-migration-v2"].includes(key);
+  if (collection === "meta") return ["profile", "plan", "plan-history", "coach-notes", "running", "coach-conversation-migration-v2"].includes(key);
   if (collection === "coachRelationships") return coach.safeParse(key).success;
   if (collection === "health") return provider.safeParse(key).success;
   return true;
@@ -113,7 +125,7 @@ export function parseRecord(record: StoredRecord) {
   const { collection, key, value } = record;
   if (!collectionSchema.safeParse(collection).success || !validRecordKey(collection, key)) return null;
   if (collection === "meta") {
-    const schema = key === "profile" ? profile : key === "plan" ? plan : key === "plan-history" ? z.array(plan).max(PLAN_HISTORY_LIMIT) : key === "coach-notes" ? coachNotes : z.literal(true);
+    const schema = key === "profile" ? profile : key === "plan" ? plan : key === "plan-history" ? z.array(plan).max(PLAN_HISTORY_LIMIT) : key === "coach-notes" ? coachNotes : key === "running" ? runningRecord : z.literal(true);
     const parsed = schema?.safeParse(value);
     return parsed?.success ? { ...record, value: parsed.data } : null;
   }

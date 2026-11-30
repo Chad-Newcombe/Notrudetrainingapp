@@ -4,8 +4,8 @@ import type { TrainingPlan, UserProfile } from "@/lib/types";
 export function onboardingRedirect(
   profile: UserProfile | null,
   plan: TrainingPlan | null,
-): "/" | "/acknowledgment" | null {
+): "/" | null {
   if (!profile) return "/";
-  if (!plan) return "/acknowledgment";
+  if (!plan) return "/";
   return null;
 }

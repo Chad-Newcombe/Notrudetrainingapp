@@ -1,0 +1,258 @@
+"use client";
+
+import { Capacitor } from "@capacitor/core";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { useAccount } from "@/components/account/AccountProvider";
+import { CoachAvatar } from "@/components/coach/CoachAvatar";
+import { Button } from "@/components/ui/Button";
+import { ProgressDots } from "@/components/ui/ProgressDots";
+import { nativeSignInBody } from "@/lib/account/native-sign-in";
+import { COACH_PRESETS, getCoach } from "@/lib/coaches/presets";
+import { DAY_LABELS } from "@/lib/dates";
+import { appleHealthAvailable, readRuns } from "@/lib/health/runs";
+import { firstRead } from "@/lib/running/first-read";
+import { buildRunningWeek, goalText } from "@/lib/running/plan-engine";
+import { sampleRuns } from "@/lib/running/sample";
+import type { RunSummary, RunningGoal } from "@/lib/running/types";
+import { saveProfile, savePlan } from "@/lib/store";
+import { saveRunning } from "@/lib/store/running";
+import type { CoachId, TrainingPlan, UserProfile } from "@/lib/types";
+
+type Step = "welcome" | "connect" | "reading" | "noRuns" | "read" | "goal" | "save" | "plan";
+const PROGRESS: Partial<Record<Step, number>> = { welcome: 0, connect: 1, reading: 2, noRuns: 2, read: 3, goal: 4, save: 5 };
+const GOALS: { id: RunningGoal; label: string }[] = [
+  { id: "race", label: "A race" },
+  { id: "consistency", label: "Running more consistently" },
+  { id: "comeback", label: "Coming back from a break" },
+  { id: "none", label: "Just running, no goal" },
+];
+// Survives the reload after Continue with Apple, so the runner lands back on their plan.
+const RESUME_KEY = "notrude-onboarding";
+
+function Screen({ step, eyebrow, title, intro, children, footer }: { step: Step; eyebrow?: string; title: string; intro?: string; children?: ReactNode; footer: ReactNode }) {
+  const progress = PROGRESS[step];
+  return (
+    <main className="flex min-h-[100dvh] flex-col bg-[var(--app-canvas)] px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
+      {progress !== undefined ? <ProgressDots total={6} current={progress} /> : null}
+      <div className="mt-10 flex flex-1 flex-col gap-5">
+        {eyebrow ? <p className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">{eyebrow}</p> : null}
+        <h1 className="text-[2.125rem] font-semibold leading-[1.05] tracking-[-0.03em] text-[var(--app-text)]">{title}</h1>
+        {intro ? <p className="text-[17px] leading-relaxed text-[var(--app-text-2)]">{intro}</p> : null}
+        {children}
+      </div>
+      <div className="mt-8 flex flex-col items-stretch gap-3">{footer}</div>
+    </main>
+  );
+}
+
+const TextLink = ({ children, onClick, href }: { children: ReactNode; onClick?: () => void; href?: string }) => href
+  ? <a href={href} className="py-2 text-center text-[15px] text-[var(--app-text-2)]">{children}</a>
+  : <button type="button" onClick={onClick} className="py-2 text-center text-[15px] text-[var(--app-text-2)]">{children}</button>;
+
+const Tag = ({ solid }: { solid: boolean }) => <span className={`tag ${solid ? "" : "tag-early"}`}>{solid ? "Solid" : "Early read"}</span>;
+
+export function Onboarding() {
+  const router = useRouter();
+  const { user } = useAccount();
+  const [step, setStep] = useState<Step>("welcome");
+  const [runs, setRuns] = useState<RunSummary[]>([]);
+  const [sample, setSample] = useState(false);
+  const [found, setFound] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const [why, setWhy] = useState(false);
+  const [goal, setGoal] = useState<RunningGoal | null>(null);
+  const [race, setRace] = useState({ date: "", distance: "" });
+  const [email, setEmail] = useState("");
+  const [coachId, setCoachId] = useState<CoachId>("river");
+  const [plan, setPlan] = useState<TrainingPlan | null>(null);
+  const [busy, setBusy] = useState(false);
+  const native = appleHealthAvailable();
+  const read = firstRead(runs);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(RESUME_KEY) ?? "null") as { runs: RunSummary[]; goal: RunningGoal; sample: boolean; email?: string } | null;
+      if (!saved) return;
+      sessionStorage.removeItem(RESUME_KEY);
+      setRuns(saved.runs); setGoal(saved.goal); setSample(saved.sample); setEmail(saved.email ?? "");
+      setPlan(buildRunningWeek(saved.runs, saved.goal));
+      setStep("plan");
+    } catch { /* nothing to resume */ }
+  }, []);
+
+  async function connect(useSample = false) {
+    setError("");
+    setStep("reading");
+    setFound(null);
+    try {
+      const next = useSample ? sampleRuns() : await readRuns(setFound);
+      setRuns(next); setSample(useSample); setFound(next.length);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Couldn’t read Apple Health.");
+      setStep("connect");
+    }
+  }
+
+  function buildWeek() {
+    if (!goal) return;
+    setPlan(buildRunningWeek(runs, goal));
+    setStep(user ? "plan" : "save");
+  }
+
+  async function signInWithApple() {
+    setBusy(true); setError("");
+    try {
+      sessionStorage.setItem(RESUME_KEY, JSON.stringify({ runs, goal, sample, email }));
+      const response = await fetch("/api/auth/sign-in/social", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(await nativeSignInBody("apple")) });
+      if (!response.ok) throw new Error("Couldn’t sign in with Apple. Try again.");
+      window.location.assign("/");
+    } catch (reason) {
+      sessionStorage.removeItem(RESUME_KEY);
+      if (!(reason instanceof Error && /cancel/i.test(reason.message))) setError(reason instanceof Error ? reason.message : "Couldn’t sign in with Apple.");
+      setBusy(false);
+    }
+  }
+
+  async function start() {
+    if (!plan || !goal) return;
+    setBusy(true);
+    const coach = getCoach(coachId);
+    const profile: UserProfile = {
+      goalText: goal === "race" && race.date ? `${goalText(goal)}: ${race.distance || "race"} on ${race.date}` : goalText(goal),
+      tone: coach.defaultTone, cadence: coach.defaultCadence, motivation: coach.defaultMotivation,
+      channels: email ? ["in_app", "email_outline"] : ["in_app"], trackWeight: false, coachId, createdAt: new Date().toISOString(),
+    };
+    await saveRunning({ runs, goal, race: goal === "race" && race.date ? race : undefined, email: email || undefined, syncedAt: new Date().toISOString(), sample: sample || undefined });
+    await savePlan(plan);
+    await saveProfile(profile);
+    router.replace("/today");
+  }
+
+  if (step === "welcome") return (
+    <Screen step={step} title="The coach that listens." intro="We watch how you run before we ask you anything. Then we speak up only when it matters."
+      footer={<><Button className="w-full" onClick={() => setStep("connect")}>Get started</Button><TextLink href="/account">I already have an account</TextLink></>}>
+      <div aria-hidden className="order-first flex gap-1.5">{["--app-selected", "--app-solid", "--app-selected", "--app-accent", "--app-solid", "--app-selected", "--app-text"].map((token, i) => <span key={i} className="size-6" style={{ background: `var(${token})` }} />)}</div>
+    </Screen>
+  );
+
+  if (step === "connect") return (
+    <Screen step={step} title="Connect your watch" intro="We read your runs from Apple Health. Apple Watch, Garmin and most running watches sync there."
+      footer={native
+        ? <><Button className="w-full" onClick={() => void connect()}>Connect Apple Health</Button><TextLink onClick={() => setWhy(!why)}>Why Apple Health?</TextLink></>
+        : <><Button className="w-full" onClick={() => void connect(true)}>Try it with sample runs</Button><TextLink onClick={() => setWhy(!why)}>Why Apple Health?</TextLink></>}>
+      <div className="bg-[var(--app-solid)] p-4 text-[15px] text-[#161514]">
+        <p className="text-[0.7rem] font-semibold uppercase tracking-[0.08em]">What we read</p>
+        <ul className="mt-2 space-y-1"><li>Runs: distance, time and pace</li><li>Heart rate during runs</li><li>Cadence, where your watch shares it</li></ul>
+      </div>
+      <div className="bg-[var(--app-selected)] p-4 text-[15px] text-[#161514]">
+        <p className="text-[0.7rem] font-semibold uppercase tracking-[0.08em]">What we never do</p>
+        <p className="mt-2">Sell or share your data. Delete everything any time.</p>
+      </div>
+      {why ? <p className="text-[15px] text-[var(--app-text-2)]">Apple Health is where your watch already sends your runs, so there&apos;s nothing new to set up. We only read; we never write to it.</p> : null}
+      {!native ? <p className="text-[15px] text-[var(--app-muted)]">Apple Health is only on iPhone. Here you can see how it works with eight weeks of sample runs.</p> : null}
+      {error ? <p role="alert" className="text-[15px] text-[var(--app-pro)]">{error}</p> : null}
+    </Screen>
+  );
+
+  if (step === "reading") {
+    const done = found !== null && runs.length === found;
+    const rows: [string, string][] = [["Runs found", found === null ? "…" : String(found)], ["Weeks of history", done ? String(read.weeksOfHistory) : "…"], ["Heart rate", done ? (read.heartRateAvailable ? "Available" : "Not shared") : "…"]];
+    return (
+      <Screen step={step} title="Reading your last few weeks" intro="No questions yet. We're watching first."
+        footer={<Button className="w-full" disabled={!done} onClick={() => setStep(runs.length ? "read" : "noRuns")}>See your first read</Button>}>
+        <dl className="border-t border-[var(--app-line)]">
+          {rows.map(([label, value]) => <div key={label} className="flex justify-between border-b border-[var(--app-line)] py-3.5 text-[15px]"><dt className="text-[var(--app-text-2)]">{label}</dt><dd className="font-semibold tabular-nums text-[var(--app-text)]">{value}</dd></div>)}
+          <div className="flex items-center justify-between border-b border-[var(--app-line)] py-3.5 text-[15px]"><dt className="text-[var(--app-muted)]">{done ? "Patterns found" : "Looking for patterns"}</dt><dd aria-hidden className="h-1 w-12 bg-[var(--app-line)]"><span className={`block h-full bg-[var(--app-accent)] ${done ? "w-full" : "w-1/2 animate-pulse"}`} /></dd></div>
+        </dl>
+        {sample ? <p className="text-[13px] text-[var(--app-muted)]">Sample runs, not yours.</p> : null}
+      </Screen>
+    );
+  }
+
+  if (step === "noRuns") return (
+    <Screen step={step} title="Go for a run." intro="We don't see any runs yet. Head out whenever you're ready, any distance, any pace. We'll be here when you get back."
+      footer={<><Button className="w-full" onClick={() => setStep("goal")}>Got it</Button><TextLink onClick={() => void connect()}>Check again after my run</TextLink></>}>
+      <span aria-hidden className="order-first mt-auto size-9 bg-[var(--app-accent)]" />
+    </Screen>
+  );
+
+  if (step === "read") return (
+    <Screen step={step} title="Here’s what we noticed" footer={<Button className="w-full" onClick={() => setStep("goal")}>Continue</Button>}>
+      <div className="flex flex-col gap-2.5">
+        {read.findings.map((finding) => (
+          <article key={finding.id} className="flex flex-col items-start gap-2 bg-[var(--app-raised)] p-4">
+            <Tag solid={finding.confidence === "solid"} />
+            <p className="text-base text-[var(--app-text)]">{finding.text}</p>
+            {finding.detail ? <p className="text-sm text-[var(--app-muted)]">{finding.detail}</p> : null}
+          </article>
+        ))}
+      </div>
+      <p className="text-[13px] text-[var(--app-muted)]">A running profile, not a medical assessment.{sample ? " These are sample runs." : ""}</p>
+    </Screen>
+  );
+
+  if (step === "goal") return (
+    <Screen step={step} eyebrow="One question" title="What are you working toward?"
+      footer={<Button className="w-full" disabled={!goal} onClick={buildWeek}>Build my week</Button>}>
+      <div role="radiogroup" aria-label="Your goal" className="flex flex-col gap-2.5">
+        {GOALS.map((option) => (
+          <button key={option.id} type="button" role="radio" aria-checked={goal === option.id} onClick={() => setGoal(option.id)}
+            className={`border px-4 py-4 text-left text-base ${goal === option.id ? "border-[var(--app-text)] bg-[var(--app-selected)] font-semibold text-[#161514]" : "border-[var(--app-line)] bg-[var(--app-raised)] text-[var(--app-text)]"}`}>
+            {option.label}
+          </button>
+        ))}
+      </div>
+      {goal === "race" ? (
+        <div className="grid grid-cols-2 gap-2.5">
+          <label className="flex flex-col gap-1 text-sm text-[var(--app-text-2)]">Race day<input type="date" value={race.date} onChange={(e) => setRace({ ...race, date: e.target.value })} className="tactile-input px-3 py-3 text-base text-[var(--app-text)]" /></label>
+          <label className="flex flex-col gap-1 text-sm text-[var(--app-text-2)]">Distance<select value={race.distance} onChange={(e) => setRace({ ...race, distance: e.target.value })} className="tactile-input px-3 py-3 text-base text-[var(--app-text)]"><option value="">Pick one</option>{["5K", "10K", "Half marathon", "Marathon", "HYROX", "Relay", "Other"].map((d) => <option key={d}>{d}</option>)}</select></label>
+        </div>
+      ) : null}
+      <p className="text-sm text-[var(--app-muted)]">You can change this any time.</p>
+    </Screen>
+  );
+
+  if (step === "save") return (
+    <Screen step={step} title="Save your read" intro="Now that you've seen what we noticed, keep it. An email is all we need."
+      footer={<>
+        <Button className="w-full" disabled={busy || !/^\S+@\S+\.\S+$/.test(email)} onClick={() => setStep("plan")}>Save my read</Button>
+        {Capacitor.isNativePlatform() ? <Button variant="ghost" className="w-full" disabled={busy} onClick={() => void signInWithApple()}>Continue with Apple</Button> : null}
+      </>}>
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-[var(--app-text)]">Email
+        <input type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder="you@example.com" className="tactile-input px-4 py-3.5 text-base font-normal" />
+      </label>
+      <p className="text-[13px] text-[var(--app-muted)]">No newsletter. We email only when something in your training needs it.</p>
+      {error ? <p role="alert" className="text-[15px] text-[var(--app-pro)]">{error}</p> : null}
+    </Screen>
+  );
+
+  // Review your plan
+  const coach = getCoach(coachId);
+  return (
+    <Screen step={step} eyebrow="Your first week" title="Here’s your week."
+      intro={read.weeksOfHistory ? `Built from your last ${read.weeksOfHistory} ${read.weeksOfHistory === 1 ? "week" : "weeks"}. Same days you already run, and no bigger than your usual week.` : "A gentle first week. It changes once we've seen you run."}
+      footer={<Button className="w-full" disabled={busy} onClick={() => void start()}>{busy ? "One moment…" : "Start my week"}</Button>}>
+      <ol className="flex flex-col gap-2.5">
+        {plan?.sessions.map((session) => (
+          <li key={session.id} className="grid grid-cols-[3rem_1fr] gap-x-3 bg-[var(--app-raised)] p-4">
+            <span className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">{DAY_LABELS[session.dayIndex]?.slice(0, 3)}</span>
+            <span className="flex flex-col gap-1"><span className="text-base font-semibold text-[var(--app-text)]">{session.title}</span><span className="text-sm text-[var(--app-text-2)]">{session.rationale}</span><span className="text-sm text-[var(--app-muted)]">{session.steps.map((s) => s.detail).join(", then ")}</span></span>
+          </li>
+        ))}
+      </ol>
+      <section aria-labelledby="voice-heading" className="flex flex-col gap-3">
+        <h2 id="voice-heading" className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">Your coach&apos;s voice</h2>
+        <div role="radiogroup" aria-label="Coach voice" className="grid grid-cols-3 gap-2">
+          {COACH_PRESETS.map((option) => (
+            <button key={option.id} type="button" role="radio" aria-checked={coachId === option.id} onClick={() => setCoachId(option.id)}
+              className={`flex flex-col items-center gap-1.5 border px-2 py-3 text-sm font-semibold ${coachId === option.id ? "border-[var(--app-text)] bg-[var(--app-selected)] text-[#161514]" : "border-[var(--app-line)] bg-[var(--app-raised)] text-[var(--app-text)]"}`}>
+              <CoachAvatar coachId={option.id} size="sm" />{option.name}
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-[var(--app-muted)]">{coach.vibe}. Same coach, same rules; only the wording changes. You can switch any time.</p>
+      </section>
+    </Screen>
+  );
+}
