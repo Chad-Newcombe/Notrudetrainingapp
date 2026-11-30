@@ -35,7 +35,7 @@ export function CoachSwitchSuggestion({ suggestion, profile, conversationId, onS
   return <section className="panel space-y-3 p-4" aria-label="Coach suggestion">
     <p className="text-sm text-[var(--app-text)]">{suggestion.reason}</p>
     <div className="flex flex-wrap gap-3">
-      <button type="button" disabled={busy || disabled} onClick={() => void choose(true)} className="min-h-11 rounded-[var(--radius-control)] bg-[var(--app-accent)] px-4 font-semibold text-[var(--app-on-accent)] focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)]">Switch to {getCoach(suggestion.coachId).name}</button>
+      <button type="button" disabled={busy || disabled} onClick={() => void choose(true)} className="min-h-11 rounded-[var(--radius-control)] bg-[var(--app-text)] px-4 font-semibold text-[var(--app-canvas)] focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)]">Switch to {getCoach(suggestion.coachId).name}</button>
       <button type="button" disabled={busy || disabled} onClick={() => void choose(false)} className="min-h-11 rounded-[var(--radius-control)] border border-[var(--app-line)] px-4 text-[var(--app-text)] focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)]">Stay with {getCoach(profile.coachId).name}</button>
     </div>
     {error && <p role="alert">{error}</p>}

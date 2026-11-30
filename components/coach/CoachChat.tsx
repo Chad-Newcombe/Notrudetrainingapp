@@ -91,7 +91,7 @@ export function CoachComposer({
       <button
         type="submit"
         disabled={busy || !input.trim()}
-        className="min-h-11 shrink-0 rounded-[var(--radius-control)] border border-transparent bg-[var(--app-accent)] px-5 py-3 text-base font-semibold text-[var(--app-on-accent)] transition-transform active:scale-[.985] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-focus)] disabled:opacity-45"
+        className="min-h-11 shrink-0 rounded-[var(--radius-control)] border border-transparent bg-[var(--app-text)] px-5 py-3 text-base font-semibold text-[var(--app-canvas)] transition-transform active:scale-[.985] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-focus)] disabled:opacity-45"
       >
         Send
       </button>

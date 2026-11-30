@@ -129,6 +129,7 @@ html[data-coach="riff"] {
   --app-selected: #d9d1f2;
   --app-solid: #d3dce4;
   --app-tag-text: #161514;
+  --coach-mark-bg: #161514;
   --app-pro: #c8372d;
   --app-complete: #2f7b64;
   --radius-pill: 0px;
@@ -178,6 +179,7 @@ html[data-appearance="dark"],
   --app-selected: #d9d1f2;
   --app-solid: #d3dce4;
   --app-pro: #ff6b5e;
+  --coach-mark-bg: #050505;
   --app-complete: #75c8a8;
 }
 
@@ -196,6 +198,7 @@ html[data-appearance="dark"],
   --app-selected: #d9d1f2;
   --app-solid: #d3dce4;
   --app-pro: #ff6b5e;
+  --coach-mark-bg: #050505;
   --app-complete: #75c8a8;
   }
 }
@@ -346,41 +349,11 @@ summary { -webkit-tap-highlight-color: transparent; }
   a { transition: none !important; }
 }
 
-/* Coach orbs: a lit sphere, a slow inner swirl, a highlight and an outer glow give depth without WebGL. */
-.coach-orb {
-  --orb-speed: 6s;
-  position: relative; display: inline-block; flex-shrink: 0; overflow: hidden; isolation: isolate;
-  width: var(--orb-size); height: var(--orb-size); border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, var(--orb-light) 0, var(--orb) 44%, color-mix(in srgb, var(--orb), #000 68%) 100%);
-  box-shadow:
-    0 0 calc(var(--orb-size) * .3) color-mix(in srgb, var(--orb), transparent 40%),
-    0 calc(var(--orb-size) * .1) calc(var(--orb-size) * .16) color-mix(in srgb, #000, transparent 72%),
-    inset calc(var(--orb-size) * -.07) calc(var(--orb-size) * -.11) calc(var(--orb-size) * .2) color-mix(in srgb, var(--orb), #000 58%),
-    inset 0 0 calc(var(--orb-size) * .1) color-mix(in srgb, var(--orb-light), transparent 45%);
-  animation: orb-breathe var(--orb-speed) ease-in-out infinite;
-}
-.coach-orb::before {
-  /* iOS WebKit ignores the rounded overflow clip for a blurred, blended child and shows a square;
-     clipping the swirl itself to the orb's circle (50% of the orb = 33.3% of this 150% box) avoids that. */
-  content: ""; position: absolute; inset: -25%; mix-blend-mode: screen; clip-path: circle(33.333% at 50% 50%);
-  background: conic-gradient(from 0deg, transparent 0 10%, color-mix(in srgb, var(--orb-light), transparent 30%) 24%, transparent 42%, color-mix(in srgb, var(--orb), #fff 35%) 62%, transparent 82%);
-  filter: blur(calc(var(--orb-size) * .1));
-  animation: orb-swirl calc(var(--orb-speed) * 2.5) linear infinite;
-}
-.coach-orb::after {
-  content: ""; position: absolute; left: 17%; top: 10%; width: 40%; height: 26%; border-radius: 50%;
-  background: radial-gradient(ellipse, rgb(255 255 255 / .8), transparent 70%); transform: rotate(-28deg);
-}
-.coach-orb[data-coach="river"] { --orb-speed: 8s; }
-.coach-orb[data-coach="jax"] { --orb-speed: 3.5s; }
-.coach-orb[data-coach="sol"] { --orb-speed: 7s; }
-.coach-orb[data-coach="nova"] { --orb-speed: 5s; }
-.coach-orb[data-coach="knox"] { --orb-speed: 2.6s; }
-.coach-orb[data-coach="riff"] { --orb-speed: 4s; }
-.coach-orb[data-replying] { --orb-speed: 1.4s; }
-@keyframes orb-breathe { 50% { transform: scale(1.045); filter: brightness(1.12); } }
-@keyframes orb-swirl { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .coach-orb, .coach-orb::before { animation: none; } }
+/* Coach marks: a flat square with the coach's shape. In dark mode the square lifts off the canvas. */
+.coach-mark { display: inline-block; }
+.coach-mark[data-replying] .coach-mark-shape { animation: coach-mark-think 1.1s ease-in-out infinite; }
+@keyframes coach-mark-think { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .coach-mark-shape { animation: none !important; } }
 
 /* Bento home: dark dot grid lit by the leading coach, swipe pages that tilt away, and a floating orb. */
 /* Dark is the default; the light version swaps these tokens. Coach tones come in from inline vars. */
