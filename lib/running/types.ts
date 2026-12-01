@@ -70,6 +70,11 @@ export type RunningRecord = {
   dismissed?: string[];
   /** Set when they say a flagged body part has been looked at; hard sessions come back. */
   clearedAt?: string;
+  /** Email choices; both on unless turned off in settings. */
+  emailPrefs?: { weekly: boolean; notes: boolean };
+  firstReadSentAt?: string;
+  /** Signals already emailed, so each note goes out once. */
+  emailed?: string[];
   goal?: RunningGoal;
   race?: { date: string; distance: string };
   email?: string;

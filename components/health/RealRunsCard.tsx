@@ -1,5 +1,6 @@
 "use client";
 
+import { requestFirstReadEmail } from "@/lib/email/client";
 import { Capacitor } from "@capacitor/core";
 import { useState } from "react";
 import { appleHealthAvailable, readRuns } from "@/lib/health/runs";
@@ -30,6 +31,7 @@ export function RealRunsCard({ record, onDone }: { record: RunningRecord; onDone
       await savePlan(plan);
       for (const log of logsFromRuns(plan, runs, await listLogs())) await upsertLog(log);
       onDone();
+      requestFirstReadEmail();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Couldn’t read Apple Health.");
       setState("idle");

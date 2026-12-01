@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 import { useAccount } from "@/components/account/AccountProvider";
 import { CoachAvatar } from "@/components/coach/CoachAvatar";
 import { CoachMemoryManager } from "@/components/coach/CoachMemoryManager";
+import { HealthCheck } from "@/components/health/HealthCheck";
+import { EmailSettings } from "@/components/settings/EmailSettings";
 import { HealthConnections } from "@/components/progress/HealthConnections";
 import { AppearanceControl } from "@/components/theme/AppearanceControl";
 import { getCoach } from "@/lib/coaches/presets";
@@ -54,7 +56,11 @@ export default function MorePage() {
         </ul>
       </section>
 
+      <EmailSettings />
+
       {profile ? <AppearanceControl profile={profile} onChanged={() => void reload()} /> : null}
+
+      <HealthCheck />
 
       <HealthConnections />
 

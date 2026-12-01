@@ -1,5 +1,6 @@
 "use client";
 
+import { requestFirstReadEmail } from "@/lib/email/client";
 import { Capacitor } from "@capacitor/core";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -126,6 +127,7 @@ export function Onboarding() {
     await saveRunning({ runs, goal, race: goal === "race" && race.date ? race : undefined, email: email || undefined, syncedAt: new Date().toISOString(), sample: sample || undefined });
     await savePlan(plan);
     await saveProfile(profile);
+    if (user) requestFirstReadEmail();
     router.replace("/today");
   }
 
