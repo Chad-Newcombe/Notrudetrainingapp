@@ -29,14 +29,14 @@ describe("persistent coach lifecycle", () => {
       expect(fetch).toHaveBeenCalledTimes(1);
     });
   }
-  it("discards an empty session and reconciles hard-close sessions before rendering the landing", async () => {
+  it("shows the landing at once and still discards empty sessions and archives hard-closed ones in the background", async () => {
     await saveCoachConversation({ ...record, messages: [] });
     await saveCoachConversation({ ...record, id: "abandoned" });
     nav.path = "/coach";
     render(lifecycle());
-    await screen.findByText("Ready page");
-    expect(await getCoachConversation("one")).toBeUndefined();
-    expect((await getCoachConversation("abandoned"))?.status).toBe("archived");
+    expect(screen.getByText("Ready page")).toBeInTheDocument();
+    await waitFor(async () => expect(await getCoachConversation("one")).toBeUndefined());
+    await waitFor(async () => expect((await getCoachConversation("abandoned"))?.status).toBe("archived"));
   });
   it("does not wait for a network request when the browser is offline", async () => {
     await saveCoachConversation(record);

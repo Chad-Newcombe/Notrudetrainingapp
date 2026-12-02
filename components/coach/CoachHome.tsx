@@ -25,7 +25,10 @@ export function CoachHome({ profile }: { profile: UserProfile }) {
       const records = await listCoachConversations(selectedProfile.coachId);
       if (current) setConversations(records);
     })().catch(() => { if (current) setError("Couldn’t load previous chats. Try opening Coach again."); });
-    return () => { current = false; };
+    // A chat closing in the background lands in the list when it's saved, without blocking this screen.
+    const refresh = () => { void listCoachConversations(selectedProfile.coachId).then((records) => { if (current) setConversations(records); }).catch(() => undefined); };
+    window.addEventListener("notrude-coach-conversations", refresh);
+    return () => { current = false; window.removeEventListener("notrude-coach-conversations", refresh); };
   }, [selectedProfile]);
 
   return (
