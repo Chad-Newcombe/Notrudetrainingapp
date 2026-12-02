@@ -29,11 +29,11 @@ export function EmailSettings() {
     <section id="email" aria-labelledby="email-heading" className="flex flex-col gap-2">
       <h2 id="email-heading" className="eyebrow">Email</h2>
       {!user ? (
-        <p className="border border-[var(--app-line)] bg-[var(--app-raised)] p-4 text-[15px] text-[var(--app-text-2)]">
+        <p className="te-card p-4 text-[15px] text-[var(--app-text-2)]">
           <Link href="/account" className="font-semibold text-[var(--app-text)] underline underline-offset-4">Sign in</Link> to get your first read and a weekly catch-up by email.
         </p>
       ) : (
-        <div className="border border-[var(--app-line)] bg-[var(--app-raised)]">
+        <div className="te-card">
           <p className="border-b border-[var(--app-line)] px-4 py-3 text-sm text-[var(--app-muted)]">Sent to {user.email}. No newsletter.</p>
           {OPTIONS.map((option) => (
             <label key={option.key} className="flex items-center gap-3 border-b border-[var(--app-line)] px-4 py-3 last:border-0">

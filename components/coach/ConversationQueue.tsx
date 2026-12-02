@@ -16,7 +16,7 @@ export function ConversationQueue({ conversations, coachId }: {
             const date = record.archivedAt ?? record.updatedAt;
             return (
               <li key={record.id}>
-                <Link href={`/coach/history/${record.id}`} className="panel block p-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)]">
+                <Link href={`/coach/history/${record.id}`} className="te-card block p-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)]">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="font-semibold text-[var(--app-text)]">{record.title || "Conversation"}</h3>
                     <time dateTime={date} className="text-xs text-[var(--app-muted)]">{new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time>

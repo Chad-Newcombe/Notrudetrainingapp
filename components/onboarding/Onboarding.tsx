@@ -37,7 +37,7 @@ function Screen({ step, eyebrow, title, intro, children, footer, center = false 
     <main className="flex min-h-[100dvh] flex-col bg-[var(--app-canvas)] px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
       {progress !== undefined ? <ProgressDots total={6} current={progress} /> : null}
       <div className={`mt-10 flex flex-1 flex-col gap-5 ${center ? "justify-center pb-16" : ""}`}>
-        {eyebrow ? <p className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">{eyebrow}</p> : null}
+        {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
         <h1 className={`${center ? "text-[2.75rem]" : "text-[2.125rem]"} font-semibold leading-[1.03] tracking-[-0.035em] text-[var(--app-text)]`}>{title}</h1>
         {intro ? <p className="text-[17px] leading-relaxed text-[var(--app-text-2)]">{intro}</p> : null}
         {children}
@@ -185,7 +185,7 @@ export function Onboarding() {
     <Screen step={step} title="Here’s what we noticed" footer={<Button className="w-full" onClick={() => setStep("goal")}>Continue</Button>}>
       <div className="flex flex-col gap-2.5">
         {read.findings.map((finding) => (
-          <article key={finding.id} className="flex flex-col items-start gap-2 bg-[var(--app-raised)] p-4">
+          <article key={finding.id} className="flex flex-col items-start gap-2 te-card p-4">
             <Tag solid={finding.confidence === "solid"} />
             <p className="text-base text-[var(--app-text)]">{finding.text}</p>
             {finding.detail ? <p className="text-sm text-[var(--app-muted)]">{finding.detail}</p> : null}
@@ -239,8 +239,8 @@ export function Onboarding() {
       footer={<Button className="w-full" disabled={busy} onClick={() => void start()}>{busy ? "One moment…" : "Start my week"}</Button>}>
       <ol className="flex flex-col gap-2.5">
         {plan?.sessions.map((session) => (
-          <li key={session.id} className="grid grid-cols-[3rem_1fr] gap-x-3 bg-[var(--app-raised)] p-4">
-            <span className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">{DAY_LABELS[session.dayIndex]?.slice(0, 3)}</span>
+          <li key={session.id} className="grid grid-cols-[3rem_1fr] gap-x-3 te-card p-4">
+            <span className="eyebrow">{DAY_LABELS[session.dayIndex]?.slice(0, 3)}</span>
             <span className="flex flex-col gap-1"><span className="text-base font-semibold text-[var(--app-text)]">{session.title}</span><span className="text-sm text-[var(--app-text-2)]">{session.rationale}</span><span className="text-sm text-[var(--app-muted)]">{session.steps.map((s) => s.detail).join(", then ")}</span></span>
           </li>
         ))}

@@ -26,15 +26,15 @@ export function DeleteAccount() {
     <button type="button" onClick={() => setOpen(true)} className="min-h-12 w-full text-[15px] font-semibold text-[var(--app-pro)]">Delete account</button>
   );
   return (
-    <div className="flex flex-col gap-3 border border-[var(--app-pro)] p-4">
+    <div className="te-card flex flex-col gap-3 border border-[var(--app-pro)] p-4">
       <p className="text-[15px] leading-relaxed text-[var(--app-text)]">This permanently deletes your account, your runs, plans, check-ins and chats from our servers. It can’t be undone. Apple Health keeps its own data.</p>
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-[var(--app-text)]">Type DELETE to confirm
         <input value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="characters" autoComplete="off" className="tactile-input px-4 py-3 text-base font-normal" />
       </label>
       {error ? <p role="alert" className="text-sm text-[var(--app-pro)]">{error}</p> : null}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" disabled={busy} onClick={() => { setOpen(false); setTyped(""); }} className="min-h-12 border border-[var(--app-text)] text-[15px] font-semibold text-[var(--app-text)]">Keep it</button>
-        <button type="button" disabled={busy || typed.trim() !== "DELETE"} onClick={() => void remove()} className="min-h-12 bg-[var(--app-pro)] text-[15px] font-semibold text-white disabled:opacity-45">{busy ? "Deleting…" : "Delete forever"}</button>
+        <button type="button" disabled={busy} onClick={() => { setOpen(false); setTyped(""); }} className="te-key te-key-wide justify-center text-center te-key-light">Keep it</button>
+        <button type="button" disabled={busy || typed.trim() !== "DELETE"} onClick={() => void remove()} className="te-key te-key-wide justify-center text-center te-key-signal disabled:opacity-45">{busy ? "Deleting…" : "Delete forever"}</button>
       </div>
     </div>
   );

@@ -116,13 +116,14 @@ html[data-coach="riff"] {
 }
 
 :root {
-  --app-canvas: #f2efea;
-  --app-raised: #ffffff;
-  --app-raised-strong: #e9e4dc;
-  --app-text: #161514;
-  --app-text-2: #3b3834;
-  --app-muted: #5e5a55;
-  --app-line: #ddd7cf;
+  /* Chassis greys from the instrument spec, so every screen sits on the same faceplate. */
+  --app-canvas: #d9d7d2;
+  --app-raised: #e8e6e1;
+  --app-raised-strong: #cfccc6;
+  --app-text: #1e1e1f;
+  --app-text-2: #3a3936;
+  --app-muted: #55524d;
+  --app-line: #bdbab4;
   --app-accent: #e5532d;
   --app-on-accent: #ffffff;
   --app-focus: #161514;
@@ -137,6 +138,7 @@ html[data-coach="riff"] {
   --radius-control: 0px;
   --font-body: var(--font-inter), "Helvetica Neue", Arial, sans-serif;
   --font-display: var(--font-space-grotesk), var(--font-body);
+  --font-num: var(--font-space-mono), ui-monospace, Menlo, monospace;
 
   /* Compatibility aliases while the remaining screens move to semantic tokens. */
   --page-bg: var(--app-canvas);
@@ -166,13 +168,13 @@ html[data-coach="riff"] {
 
 html[data-appearance="dark"],
 .theme-dark {
-  --app-canvas: #161514;
-  --app-raised: #201e1c;
-  --app-raised-strong: #2b2926;
-  --app-text: #f2efea;
-  --app-text-2: #d6d1ca;
-  --app-muted: #a9a39b;
-  --app-line: #3b3834;
+  --app-canvas: #2a2a2c;
+  --app-raised: #333336;
+  --app-raised-strong: #3c3c40;
+  --app-text: #f2f1ed;
+  --app-text-2: #d4d2cd;
+  --app-muted: #a5a39e;
+  --app-line: #1d1d1f;
   --app-accent: #f0693f;
   --app-on-accent: #161514;
   --app-focus: #f2efea;
@@ -185,13 +187,13 @@ html[data-appearance="dark"],
 
 @media (prefers-color-scheme: dark) {
   html[data-appearance="system"] {
-    --app-canvas: #161514;
-  --app-raised: #201e1c;
-  --app-raised-strong: #2b2926;
-  --app-text: #f2efea;
-  --app-text-2: #d6d1ca;
-  --app-muted: #a9a39b;
-  --app-line: #3b3834;
+    --app-canvas: #2a2a2c;
+  --app-raised: #333336;
+  --app-raised-strong: #3c3c40;
+  --app-text: #f2f1ed;
+  --app-text-2: #d4d2cd;
+  --app-muted: #a5a39e;
+  --app-line: #1d1d1f;
   --app-accent: #f0693f;
   --app-on-accent: #161514;
   --app-focus: #f2efea;
@@ -464,4 +466,85 @@ html.boot-on .boot { display: block; }
 .coach-companion-scene { background: var(--app-raised-strong); }
 .coach-choice[aria-pressed="true"] * { color: #161514; } /* lavender stays light in dark mode, so its text stays dark */
 /* Small uppercase labels, also when they are headings (the h1-h3 rule above would give them the display face). */
-.eyebrow { font-family: var(--font-body); font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--app-muted); }
+.eyebrow { font-family: var(--te-font-label); font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--app-muted); }
+/* Data reads like an instrument: distances, paces and counts in mono. */
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+/* Run receipt: a torn bottom edge, dashed rules and dot leaders. */
+.receipt { -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 8px repeat-x; mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 8px repeat-x; }
+.receipt-rule { border: 0; border-top: 1.5px dashed var(--app-line); }
+.receipt-dots { flex: 1; border-bottom: 1.5px dotted var(--app-line); transform: translateY(-3px); }
+
+/* ── Instrument faceplate (TE-style spec). Light = grey chassis; dark = black edition, same orange. ── */
+:root {
+  --te-chassis: #d9d7d2; --te-chassis-light: #e8e6e1; --te-chassis-shade: #bdbab4;
+  --te-key-light: #e4e2dd; --te-key-dark: #1e1e1f;
+  --te-signal: #ff5a1f; --te-signal-deep: #d8430f;
+  --te-ink: #2b2b2b; --te-ink-reverse: #f2f1ed;
+  --te-lcd-bg: #0d0d0e; --te-lcd-on: #ffffff; --te-lcd-amber: #ff7a2e; --te-lcd-ghost: #1c1c1e;
+  --te-led-red: #ff3b30;
+  --te-label: var(--te-ink); --te-highlight: rgba(255,255,255,.5);
+  --te-font-label: var(--font-jost), var(--font-display);
+}
+html[data-appearance="dark"] {
+  --te-chassis: #2a2a2c; --te-chassis-light: #333336; --te-chassis-shade: #1d1d1f;
+  --te-label: var(--te-ink-reverse); --te-highlight: rgba(255,255,255,.12);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-appearance="system"] {
+    --te-chassis: #2a2a2c; --te-chassis-light: #333336; --te-chassis-shade: #1d1d1f;
+    --te-label: var(--te-ink-reverse); --te-highlight: rgba(255,255,255,.12);
+  }
+}
+.te-label { font-family: var(--te-font-label); font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--te-label); }
+
+/* Key: light from top-left. The cap sits on a darker skirt (its side wall); pressing sinks the cap 3px onto it. */
+.te-key { --skirt: rgba(0,0,0,.55); position: relative; display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 1; padding: 8px; border-radius: 4px; text-align: left;
+  font-family: var(--te-font-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  box-shadow: inset 0 1px 0 var(--te-highlight), inset 0 -2px 0 rgba(0,0,0,.22), 0 3px 0 var(--skirt), 1px 4px 4px rgba(0,0,0,.28), 0 8px 12px rgba(0,0,0,.1);
+  transition: transform 90ms cubic-bezier(.3,1.6,.5,1), box-shadow 90ms ease-out; touch-action: manipulation; user-select: none; -webkit-user-select: none; margin-bottom: 3px; }
+.te-key[data-pressed] { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--te-highlight), inset 0 -1px 0 rgba(0,0,0,.2), 0 0 0 var(--skirt), 0 1px 1px rgba(0,0,0,.3); transition-duration: 40ms; transition-timing-function: ease-in; }
+.te-key-dark { color: var(--te-ink-reverse); background: radial-gradient(120% 90% at 50% 30%, #2e2e30, var(--te-key-dark) 70%), var(--te-key-dark); --te-highlight: rgba(255,255,255,.16); --skirt: #000; }
+.te-key-light { color: var(--te-ink); background: radial-gradient(120% 90% at 50% 30%, #f3f1ec, var(--te-key-light) 70%), var(--te-key-light); --skirt: #a7a49e; }
+.te-key-signal { color: #1a0a03; background: radial-gradient(120% 90% at 50% 30%, #ff7340, var(--te-signal) 70%), var(--te-signal); --te-highlight: rgba(255,255,255,.45); --skirt: var(--te-signal-deep); }
+.te-key-wide { aspect-ratio: auto; min-height: 52px; flex-direction: row; align-items: center; gap: 10px; padding: 10px 14px; }
+.te-key:focus-visible { outline: 2px solid var(--te-signal); outline-offset: 2px; }
+.te-key-sub { padding: 1px 4px; border-radius: 2px; font-size: 9px; background: color-mix(in srgb, currentColor 14%, transparent); }
+.te-key:not(.te-key-wide):not(.te-key-small) .te-key-sub { align-self: stretch; }
+/* Raised label plate and panel seam: flat metal, no depth. */
+.te-plate { border-radius: 20px; background: var(--te-chassis-light); box-shadow: 0 1px 0 var(--te-highlight), inset 0 -1px 0 var(--te-chassis-shade); color: var(--te-label); }
+.te-seam { border-bottom: 1px solid var(--te-chassis-shade); box-shadow: 0 1px 0 var(--te-highlight); }
+.te-screw { position: absolute; width: 10px; height: 10px; border-radius: 999px; background: var(--te-chassis-shade); box-shadow: inset 1px 1px 1px rgba(0,0,0,.25); }
+
+/* Display: recessed black glass, inner shadow at the bezel, one faint diagonal reflection. */
+.te-display { position: relative; overflow: hidden; border-radius: 6px; padding: 12px 14px; background: var(--te-lcd-bg);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.04), 0 1px 0 var(--te-highlight); }
+.te-display::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.05) 44%, transparent 52%); }
+.te-seg { position: relative; display: inline-block; line-height: 1; white-space: pre; }
+.te-seg-ghost { color: var(--te-lcd-ghost); }
+.te-seg-lit { position: absolute; inset: 0; }
+.te-flag { font-family: var(--te-font-label); font-size: 9px; font-weight: 500; letter-spacing: .08em; color: var(--te-lcd-ghost); }
+.te-flag[data-on] { color: var(--te-lcd-amber); }
+.te-blink { animation: te-blink 400ms steps(1) 3; }
+@keyframes te-blink { 50% { opacity: 0; } }
+/* LCD bar graphs read as stacked segments, not solid blocks. */
+.te-bar { -webkit-mask: repeating-linear-gradient(to top, #000 0 4px, transparent 4px 5px); mask: repeating-linear-gradient(to top, #000 0 4px, transparent 4px 5px); }
+.te-bar-h { -webkit-mask: repeating-linear-gradient(to right, #000 0 5px, transparent 5px 6px); mask: repeating-linear-gradient(to right, #000 0 5px, transparent 5px 6px); }
+:root { --te-blue: #4a8fe7; --te-pink: #e8417a; --te-pop: #3d7fe0; --te-pop-top: #5b97ee; --te-pop-skirt: #2a5fae; --te-pop-ink: #f2f1ed; }
+html[data-appearance="dark"] { --te-pop: var(--te-signal); --te-pop-top: #ff7340; --te-pop-skirt: var(--te-signal-deep); --te-pop-ink: #1a0a03; }
+@media (prefers-color-scheme: dark) { html[data-appearance="system"] { --te-pop: var(--te-signal); --te-pop-top: #ff7340; --te-pop-skirt: var(--te-signal-deep); --te-pop-ink: #1a0a03; } }
+/* The system key: a pop of color on either chassis, blue on grey, orange on black. */
+.te-key-pop { color: var(--te-pop-ink); background: radial-gradient(120% 90% at 50% 30%, var(--te-pop-top), var(--te-pop) 70%), var(--te-pop); --te-highlight: rgba(255,255,255,.4); --skirt: var(--te-pop-skirt); }
+.te-key-small { aspect-ratio: auto; min-height: 40px; flex-direction: row; align-items: center; gap: 6px; padding: 8px 10px; }
+/* Faceplate pieces for the rest of the app: plates for grouped content, recessed wells for inputs, a thin wordmark-style title. */
+.te-card { border-radius: 14px; background: var(--app-raised); box-shadow: 0 1px 0 var(--te-highlight), inset 0 -1px 0 var(--te-chassis-shade); overflow: hidden; }
+.te-well { border-radius: 4px; border: 1px solid var(--app-line); background: color-mix(in srgb, var(--app-canvas), #000 5%); box-shadow: inset 0 1px 3px rgba(0,0,0,.2); }
+.te-title { font-family: var(--font-jost), var(--font-display); font-weight: 300; font-size: 34px; line-height: 1.05; letter-spacing: 0; color: var(--app-text); }
+.te-key:active { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--te-highlight), inset 0 -1px 0 rgba(0,0,0,.2), 0 0 0 var(--skirt), 0 1px 1px rgba(0,0,0,.3); transition-duration: 40ms; }
+/* The floating back button becomes a small light key. */
+.main-back { border-radius: 4px !important; color: var(--te-ink) !important; background: radial-gradient(120% 90% at 50% 30%, #f3f1ec, var(--te-key-light) 70%) !important; border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.18), 0 3px 0 #a7a49e, 1px 4px 4px rgba(0,0,0,.25) !important; transition: transform 90ms cubic-bezier(.3,1.6,.5,1); }
+.main-back:active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 #a7a49e !important; }
+/* A latched key stays down while its option is on, like a radio button on a mixer. */
+.te-key-latched { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--te-highlight), inset 0 2px 4px rgba(0,0,0,.35), 0 0 0 var(--skirt); }
+/* Older panels join the faceplate: rounded plates, a highlight on top, a seam below, no outline. */
+.panel, .coach-stage, .coach-companion { border: 0 !important; border-radius: 14px !important; box-shadow: 0 1px 0 var(--te-highlight), inset 0 -1px 0 var(--te-chassis-shade) !important; }

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Inter, Jost, Space_Grotesk, Space_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AccountProvider } from "@/components/account/AccountProvider";
 import { BOOT_SCRIPT, BootSplash } from "@/components/shell/BootSplash";
@@ -8,6 +9,11 @@ import { EdgeSwipeBack } from "@/components/shell/EdgeSwipeBack";
 import { AppThemeProvider } from "@/components/theme/AppThemeProvider";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const spaceMono = Space_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-space-mono", display: "swap" });
+const jost = Jost({ subsets: ["latin"], weight: ["300", "500"], variable: "--font-jost", display: "swap" });
+// Segment fonts for the display window: the "8" glyph lights every segment, which draws the ghost layer.
+const seg7 = localFont({ src: "../node_modules/dseg/fonts/DSEG7-Classic/DSEG7Classic-Regular.woff2", variable: "--font-seg7", display: "swap" });
+const seg14 = localFont({ src: "../node_modules/dseg/fonts/DSEG14-Classic/DSEG14Classic-Regular.woff2", variable: "--font-seg14", display: "swap" });
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-space-grotesk", display: "swap" });
 
 export const metadata: Metadata = {
@@ -25,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f2efea",
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#d9d7d2" }, { media: "(prefers-color-scheme: dark)", color: "#2a2a2c" }],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -43,12 +49,14 @@ export default function RootLayout({
       lang="en"
       data-coach="river"
       data-appearance="system"
-      className={`${inter.variable} ${spaceGrotesk.variable}`}
+      className={`${inter.variable} ${spaceGrotesk.variable} ${spaceMono.variable} ${jost.variable} ${seg7.variable} ${seg14.variable}`}
       suppressHydrationWarning // BOOT_SCRIPT adds boot-on before React hydrates
     >
       <body className="antialiased">
         <BootSplash mark={BOOT_MARK} />
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+        {/* iOS only shows :active (key travel) when a touch listener exists. */}
+        <script dangerouslySetInnerHTML={{ __html: 'document.addEventListener("touchstart",function(){},{passive:true})' }} />
         {previewBuild && (
           <p className="border-b-2 border-black bg-[var(--voltage)] px-3 py-1 text-center font-mono text-xs font-bold text-black">
             Not Rude Training Preview · {previewBuild}

@@ -59,7 +59,7 @@ export function WeightCheckIn({ snapshots, onSaved }: Props) {
           step="0.1"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--app-line)] bg-[var(--app-raised)] px-4 py-3 text-[var(--app-text)] placeholder:text-[var(--app-muted)] focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-[var(--app-focus)]"
+          className="min-h-11 w-full te-well px-4 py-3 text-[var(--app-text)] placeholder:text-[var(--app-muted)] focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-[var(--app-focus)]"
           placeholder="e.g. 210"
         />
       </label>

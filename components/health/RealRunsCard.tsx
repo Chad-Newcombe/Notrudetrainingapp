@@ -1,5 +1,6 @@
 "use client";
 
+import { Key } from "@/components/te/Key";
 import { requestFirstReadEmail } from "@/lib/email/client";
 import { Capacitor } from "@capacitor/core";
 import { useState } from "react";
@@ -39,18 +40,17 @@ export function RealRunsCard({ record, onDone }: { record: RunningRecord; onDone
   }
 
   return (
-    <section className="flex flex-col gap-3 border border-[var(--app-text)] bg-[var(--app-raised)] p-5">
-      <p className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">Sample runs</p>
-      <p className="text-base leading-relaxed text-[var(--app-text)]">
+    <section className="te-plate flex flex-col gap-3 p-5">
+      <p className="te-label opacity-70">Sample runs</p>
+      <p className="text-base leading-relaxed">
         {!native ? "This week is built from sample runs. Open the iPhone app to use your own runs from Apple Health."
           : !health ? "This version of the app can’t reach Apple Health. Update from TestFlight, then try again."
           : state === "none" ? "Apple Health has no runs from the last 12 weeks. Check that Not Rude can read workouts in the Health app, under Sharing, Apps."
           : "This week is built from sample runs, not yours. Connect Apple Health and we'll rebuild it from your own runs."}
       </p>
       {native && health ? (
-        <button type="button" disabled={state === "busy"} onClick={() => void connect()} className="min-h-12 bg-[var(--app-text)] px-5 text-[15px] font-semibold text-[var(--app-canvas)]">
-          {state === "busy" ? "Reading your runs…" : state === "none" ? "Try again" : "Connect Apple Health"}
-        </button>
+        <Key wide disabled={state === "busy"} onPress={() => void connect()} sub="Sync"
+          legend={state === "busy" ? "Reading your runs…" : state === "none" ? "Try again" : "Connect Apple Health"} />
       ) : null}
       {error ? <p role="alert" className="text-[15px] text-[var(--app-pro)]">{error}</p> : null}
     </section>

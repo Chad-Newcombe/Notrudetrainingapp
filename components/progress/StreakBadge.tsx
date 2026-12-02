@@ -4,7 +4,7 @@ type Props = {
 
 export function StreakBadge({ streak }: Props) {
   return (
-    <section className="rounded-[var(--radius-panel)] bg-[var(--app-raised)] p-5">
+    <section className="rounded-[var(--radius-panel)] te-card p-5">
       <p className="text-sm font-semibold text-[var(--app-muted)]">Current streak</p>
       <div className="mt-3 flex items-end gap-2">
         <p className="text-[3rem] font-bold leading-none tracking-[-0.055em] text-[var(--app-text)]">{streak}</p>

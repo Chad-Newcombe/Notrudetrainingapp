@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyChanges, checkInReply, logsFromRuns, sessionDate, signals, undoAdjustment } from "@/lib/running/loop";
+import { applyChanges, checkInReply, logsFromRuns, sessionDate, signals, undoAdjustment, weekLoad } from "@/lib/running/loop";
 import { buildRunningWeek } from "@/lib/running/plan-engine";
 import { sampleRuns } from "@/lib/running/sample";
 import { METERS_PER_MILE, type RunSummary, type RunningRecord } from "@/lib/running/types";
@@ -62,5 +62,22 @@ describe("running loop", () => {
     expect(applied.plan.sessions.find((s) => s.id === adjustment.sessionId)!.intensity).toBe("easy");
     expect(undoAdjustment(applied.plan, adjustment, [])).toEqual(plan);
     expect(undoAdjustment(applied.plan, adjustment, [{ id: "l", sessionId: adjustment.sessionId, status: "completed", completedAt: "x" }])).toBeNull();
+  });
+});
+
+describe("weekLoad", () => {
+  const now = new Date("2026-12-03T12:00:00"); // a Thursday
+  const plan = { weekStartIso: "2026-11-30T00:00:00", sessions: [{ id: "a", dayIndex: 5, title: "Long run · 6 mi" }, { id: "b", dayIndex: 1, title: "Easy run · 4 mi" }] } as unknown as Parameters<typeof weekLoad>[1];
+  const run = (day: string, miles: number) => ({ id: day, startedAt: `${day}T08:00:00`, kind: "outdoor" as const, durationSec: miles * 600, distanceM: miles * 1609.344 });
+  const history = [run("2026-11-03", 8), run("2026-11-10", 10), run("2026-11-17", 12), run("2026-11-24", 9)];
+
+  it("needs three weeks of running to compare with", () => {
+    expect(weekLoad(history.slice(0, 2), plan, now)).toBeNull();
+  });
+  it("puts this week in words against the usual range", () => {
+    expect(weekLoad(history, plan, now)).toMatchObject({ low: 8, high: 12, planned: 10, soFar: 0, word: "On track for your usual" });
+    expect(weekLoad(history, plan, now)!.history).toHaveLength(6);
+    expect(weekLoad([...history, run("2026-12-01", 9)], plan, now)!.word).toBe("In your range");
+    expect(weekLoad([...history, run("2026-12-01", 14)], plan, now)!.word).toBe("Above your usual");
   });
 });

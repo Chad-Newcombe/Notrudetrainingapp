@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { guestRecords, importGuestData } from "@/lib/store/storage";
 import type { StoredRecord } from "@/lib/account/records";
 
-const fieldClass = "min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--app-line)] bg-[var(--app-raised)] px-4 py-3 text-[var(--app-text)] outline-offset-2 focus:outline focus:outline-3 focus:outline-[var(--app-focus)]";
+const fieldClass = "min-h-11 w-full te-well px-4 py-3 text-[var(--app-text)] outline-offset-2 focus:outline focus:outline-3 focus:outline-[var(--app-focus)]";
 
 export default function AccountPage() {
   const { enabled, google, user } = useAccount();

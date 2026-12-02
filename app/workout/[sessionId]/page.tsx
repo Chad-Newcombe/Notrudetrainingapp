@@ -4,11 +4,15 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { RunReceipt } from "@/components/run/RunReceipt";
+import { Seg } from "@/components/te/Display";
+import { Key } from "@/components/te/Key";
+import { getCoach } from "@/lib/coaches/presets";
 import { DAY_LABELS } from "@/lib/dates";
 import { createId } from "@/lib/ids";
 import { onboardingRedirect } from "@/lib/navigation/onboarding";
-import { runForSession, runLine } from "@/lib/running/loop";
-import type { RunSummary } from "@/lib/running/types";
+import { runForSession } from "@/lib/running/loop";
+import { METERS_PER_MILE, type RunSummary } from "@/lib/running/types";
 import { getPlan, getProfile, listLogs, upsertLog } from "@/lib/store";
 import { getRunning } from "@/lib/store/running";
 import type { PlanSession, TrainingPlan, WorkoutLog } from "@/lib/types";
@@ -17,7 +21,7 @@ import type { PlanSession, TrainingPlan, WorkoutLog } from "@/lib/types";
 export default function RunPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const router = useRouter();
-  const [state, setState] = useState<{ plan: TrainingPlan; session: PlanSession | null; log?: WorkoutLog; run?: RunSummary } | null>(null);
+  const [state, setState] = useState<{ plan: TrainingPlan; session: PlanSession | null; log?: WorkoutLog; run?: RunSummary; runs: RunSummary[]; coachName: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -30,6 +34,7 @@ export default function RunPage() {
         plan, session,
         log: logs.findLast((log) => log.sessionId === sessionId),
         run: session && record ? runForSession(plan, session, record.runs) : undefined,
+        runs: record?.runs ?? [], coachName: getCoach(profile?.coachId).name,
       });
     })();
   }, [sessionId, router]);
@@ -46,6 +51,12 @@ export default function RunPage() {
   const [kind, miles] = session.title.split(" · ");
   const minutes = session.steps.reduce((sum, step) => sum + (step.durationMin ?? 0), 0);
   const done = log && log.status !== "skipped";
+  const weekFrom = new Date(state.plan.weekStartIso).getTime();
+  const weekMiles = Math.round(state.runs.filter((r) => Date.parse(r.startedAt) >= weekFrom).reduce((sum, r) => sum + r.distanceM / METERS_PER_MILE, 0) * 10) / 10;
+  const weekPlanned = state.plan.sessions.reduce((sum, s) => sum + Number(s.title.match(/([\d.]+) mi/)?.[1] ?? 0), 0);
+  const runNumber = run ? state.runs.filter((r) => r.startedAt <= run.startedAt).length : 0;
+  const drift = run?.hrThirds ? run.hrThirds[2] - run.hrThirds[0] : null;
+  const note = `${session.rationale}${drift == null ? "" : Math.abs(drift) <= 5 ? " Your heart rate held steady start to finish." : drift > 0 ? ` Your heart rate rose ${drift} bpm from the first third to the last.` : ""}`;
 
   async function record(status: WorkoutLog["status"]) {
     if (saving || !session) return;
@@ -55,54 +66,60 @@ export default function RunPage() {
   }
 
   return (
-    <main className="flex min-h-[100dvh] flex-col gap-6 bg-[var(--app-canvas)] px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
-      <Link href="/today" aria-label="Back to your week" className="flex size-11 items-center justify-center border border-[var(--app-line)] bg-[var(--app-raised)] text-[var(--app-text)]"><ChevronLeft size={22} aria-hidden /></Link>
+    <main className="flex min-h-[100dvh] flex-col gap-5 bg-[var(--te-chassis)] px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] text-[var(--te-label)]">
+      <Key tone="light" href="/today" ariaLabel="Back to your week" legend={<ChevronLeft size={18} aria-hidden />} sub="Week" className="w-[60px]" />
 
       <header className="flex flex-col gap-3">
-        <p className="eyebrow">{DAY_LABELS[session.dayIndex]} · {kind}</p>
-        <div className="flex items-baseline gap-2">
-          <span className="font-display text-[4.5rem] font-semibold leading-[0.85] tracking-[-0.045em] tabular-nums text-[var(--app-text)]">{miles?.replace(/ mi$/, "") ?? minutes}</span>
-          <span className="text-lg font-semibold text-[var(--app-muted)]">{miles ? "miles" : "min"}</span>
-          {miles && minutes ? <span className="ml-auto text-[15px] tabular-nums text-[var(--app-text-2)]">about {minutes} min</span> : null}
+        <div className="te-display flex flex-col gap-3">
+          <div className="flex justify-between gap-3">
+            <span className="te-flag uppercase" data-on>{DAY_LABELS[session.dayIndex]} · {kind}</span>
+            {miles && minutes ? <span className="te-flag" data-on style={{ color: "var(--te-lcd-on)" }}>ABOUT {minutes} MIN</span> : null}
+          </div>
+          <div className="flex items-end justify-end gap-2">
+            <Seg text={String(miles?.replace(/ mi$/, "") ?? minutes)} size={64} />
+            <span className="te-flag pb-1.5" data-on>{miles ? "MI" : "MIN"}</span>
+          </div>
         </div>
-        <p className="text-[17px] leading-relaxed text-[var(--app-text-2)]">{session.rationale}</p>
+        <p className="text-[17px] leading-relaxed opacity-80">{session.rationale}</p>
       </header>
 
       <section aria-labelledby="parts" className="flex flex-col gap-2">
-        <h2 id="parts" className="eyebrow">{session.steps.length > 1 ? "The run" : "How to run it"}</h2>
-        <ol className="flex flex-col border-t border-[var(--app-line)]">
+        <h2 id="parts" className="te-label opacity-70">{session.steps.length > 1 ? "The run" : "How to run it"}</h2>
+        <ol className="flex flex-col">
           {session.steps.map((step, i) => (
-            <li key={i} className="grid grid-cols-[1.75rem_1fr_auto] items-baseline gap-x-3 border-b border-[var(--app-line)] py-4">
-              <span className="text-sm font-semibold tabular-nums text-[var(--app-muted)]">{i + 1}</span>
+            <li key={i} className="te-seam grid grid-cols-[1.75rem_1fr_auto] items-baseline gap-x-3 py-4">
+              <span className="num text-sm font-bold opacity-60">{String(i + 1).padStart(2, "0")}</span>
               <span className="flex flex-col gap-1">
-                <span className="text-base font-semibold text-[var(--app-text)]">{step.name}</span>
-                <span className="text-sm leading-snug text-[var(--app-text-2)]">{step.detail}</span>
+                <span className="text-base font-semibold">{step.name}</span>
+                <span className="text-sm leading-snug opacity-75">{step.detail}</span>
               </span>
-              <span className="text-sm tabular-nums text-[var(--app-muted)]">{step.durationMin ? `${step.durationMin} min` : ""}</span>
+              <span className="num text-sm opacity-70">{step.durationMin ? `${step.durationMin} min` : ""}</span>
             </li>
           ))}
         </ol>
       </section>
 
-      {done ? (
-        <section className="flex flex-col gap-1 border border-[var(--app-line)] bg-[var(--app-raised)] p-4">
-          <p className="eyebrow">Done</p>
-          <p className="text-base text-[var(--app-text)]">{run ? runLine(run) : "Logged."}</p>
+      {done && run ? (
+        <RunReceipt run={run} kind={kind ?? session.title} number={runNumber} weekMiles={weekMiles} weekPlanned={weekPlanned} note={note} coachName={state.coachName} />
+      ) : done ? (
+        <section className="te-plate flex flex-col gap-1 p-4">
+          <p className="te-label opacity-70">Done</p>
+          <p className="text-base">Logged.</p>
         </section>
       ) : log?.status === "skipped" ? (
-        <p className="text-[15px] text-[var(--app-text-2)]">Skipped. The rest of the week stays as it is.</p>
+        <p className="text-[15px] opacity-75">Skipped. The rest of the week stays as it is.</p>
       ) : null}
 
       <div className="mt-auto flex flex-col gap-3">
         {done ? (
-          <Link href={`/checkin?session=${session.id}`} className="flex min-h-12 items-center justify-center bg-[var(--app-text)] px-5 text-[15px] font-semibold text-[var(--app-canvas)]">How did it feel?</Link>
+          <Key wide tone="signal" href={`/checkin?session=${session.id}`} legend="How did it feel?" />
         ) : (
           <>
-            <button type="button" disabled={saving} onClick={() => void record("completed")} className="min-h-12 bg-[var(--app-text)] px-5 text-[15px] font-semibold text-[var(--app-canvas)]">I ran it</button>
-            {log?.status !== "skipped" ? <button type="button" disabled={saving} onClick={() => void record("skipped")} className="py-2 text-[15px] text-[var(--app-text-2)]">Skip this run</button> : null}
+            <Key wide tone="signal" disabled={saving} onPress={() => void record("completed")} legend="I ran it" sub="Log" />
+            {log?.status !== "skipped" ? <Key wide tone="light" disabled={saving} onPress={() => void record("skipped")} legend="Skip this run" /> : null}
           </>
         )}
-        {!done ? <p className="text-center text-[13px] text-[var(--app-muted)]">Runs from Apple Health mark themselves done.</p> : null}
+        {!done ? <p className="text-center text-[13px] opacity-70">Runs from Apple Health mark themselves done.</p> : null}
       </div>
     </main>
   );

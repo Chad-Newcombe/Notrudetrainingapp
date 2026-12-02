@@ -4,6 +4,7 @@ import { requestFirstReadEmail } from "@/lib/email/client";
 import { Capacitor } from "@capacitor/core";
 import { Health, type Workout } from "@capgo/capacitor-health";
 import { useState } from "react";
+import { Key } from "@/components/te/Key";
 import { appleHealthAvailable, mergeRuns, readRuns } from "@/lib/health/runs";
 import { logsFromRuns } from "@/lib/running/loop";
 import { buildRunningWeek } from "@/lib/running/plan-engine";
@@ -80,7 +81,7 @@ export function HealthCheck() {
   return (
     <section aria-labelledby="health-check" className="flex flex-col gap-3">
       <h2 id="health-check" className="eyebrow">Apple Health check</h2>
-      <div className="flex flex-col gap-3 border border-[var(--app-line)] bg-[var(--app-raised)] p-4">
+      <div className="flex flex-col gap-3 te-card p-4">
         <p className="text-[15px] text-[var(--app-text-2)]">Reads Apple Health step by step and shows what it finds. Nothing is changed until you choose to use the runs.</p>
         {lines ? (
           <dl className="flex flex-col divide-y divide-[var(--app-line)] border-y border-[var(--app-line)]">
@@ -93,8 +94,8 @@ export function HealthCheck() {
           </dl>
         ) : null}
         <div className="flex flex-col gap-2">
-          <button type="button" disabled={busy} onClick={() => void check()} className="min-h-12 border border-[var(--app-text)] px-5 text-[15px] font-semibold text-[var(--app-text)]">{busy ? "Checking…" : lines ? "Check again" : "Check Apple Health"}</button>
-          {runsFound > 0 ? <button type="button" disabled={busy} onClick={() => void saveRealRuns()} className="min-h-12 bg-[var(--app-text)] px-5 text-[15px] font-semibold text-[var(--app-canvas)]">Use these {runsFound} runs</button> : null}
+          <Key wide tone="light" disabled={busy} onPress={() => void check()} legend={busy ? "Checking…" : lines ? "Check again" : "Check Apple Health"} />
+          {runsFound > 0 ? <Key wide disabled={busy} onPress={() => void saveRealRuns()} legend={`Use these ${runsFound} runs`} /> : null}
         </div>
         {done ? <p role="status" className="text-[15px] text-[var(--app-text)]">{done}</p> : null}
       </div>

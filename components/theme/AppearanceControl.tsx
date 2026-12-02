@@ -55,11 +55,7 @@ export function AppearanceControl({
               aria-pressed={selected}
               disabled={saving}
               onClick={() => void choose(choice.value)}
-              className={`min-h-11 rounded-[var(--radius-control)] border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)] disabled:opacity-60 ${
-                selected
-                  ? "border-[var(--app-text)] bg-[var(--app-selected)] text-[#161514]"
-                  : "border-[var(--app-line)] bg-[var(--app-raised)] text-[var(--app-text)]"
-              }`}
+              className={`te-key te-key-small justify-center disabled:opacity-60 ${selected ? "te-key-dark te-key-latched" : "te-key-light"}`}
             >
               {choice.label}
             </button>

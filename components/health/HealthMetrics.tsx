@@ -19,16 +19,16 @@ function Section({ title, tag, children, note }: { title: string; tag?: "solid" 
         <h2 className="text-base font-semibold text-[var(--app-text)]">{title}</h2>
         {tag ? <span className={`tag ${tag === "early" ? "tag-early" : ""}`}>{tag === "solid" ? "Solid" : "Early read"}</span> : null}
       </div>
-      <div className="bg-[var(--app-raised)] p-4">{children}</div>
+      <div className="te-card p-4">{children}</div>
       {note ? <p className="text-[15px] leading-relaxed text-[var(--app-text-2)]">{note}</p> : null}
     </section>
   );
 }
 
 const Stat = ({ label, value, unit }: { label: string; value?: string | number; unit?: string }) => (
-  <div className="flex flex-col gap-1 bg-[var(--app-raised)] p-4">
-    <span className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">{label}</span>
-    <span className="text-[1.75rem] font-semibold leading-none tabular-nums text-[var(--app-text)]">{value ?? "–"}{value != null && unit ? <span className="ml-1 text-sm font-medium text-[var(--app-muted)]">{unit}</span> : null}</span>
+  <div className="flex flex-col gap-1 te-card p-4">
+    <span className="eyebrow">{label}</span>
+    <span className="num text-[1.75rem] font-bold leading-none text-[var(--app-text)]">{value ?? "–"}{value != null && unit ? <span className="ml-1 text-sm font-medium text-[var(--app-muted)]">{unit}</span> : null}</span>
   </div>
 );
 
@@ -59,15 +59,15 @@ export function HealthMetrics() {
   return (
     <main className="flex flex-col gap-7 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
       <header className="flex flex-col gap-2">
-        <p className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">Last {Math.max(read.weeksOfHistory, 1)} {read.weeksOfHistory === 1 ? "week" : "weeks"}{record?.sample ? " · sample runs" : ""}</p>
-        <h1 className="text-[2.125rem] font-semibold leading-[1.05] tracking-[-0.03em] text-[var(--app-text)]">Your running</h1>
+        <p className="eyebrow">Last {Math.max(read.weeksOfHistory, 1)} {read.weeksOfHistory === 1 ? "week" : "weeks"}{record?.sample ? " · sample runs" : ""}</p>
+        <h1 className="te-title">Your running</h1>
         <p className="text-[17px] text-[var(--app-text-2)]">From {runs.length} {record?.sample ? "sample " : ""}{runs.length === 1 ? "run" : "runs"}{record?.sample ? "" : " in Apple Health"}. What we notice, and how sure we are.</p>
       </header>
 
       {record ? <RealRunsCard record={record} onDone={() => void getRunning().then(setRecord)} /> : null}
 
       {!runs.length ? (
-        <p className="bg-[var(--app-raised)] p-4 text-base text-[var(--app-text)]">No runs yet. <Link href="/?start=1" className="font-semibold underline underline-offset-4">Connect Apple Health</Link> and they&apos;ll show up here.</p>
+        <p className="te-card p-4 text-base text-[var(--app-text)]">No runs yet. <Link href="/?start=1" className="font-semibold underline underline-offset-4">Connect Apple Health</Link> and they&apos;ll show up here.</p>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2.5">
@@ -85,8 +85,8 @@ export function HealthMetrics() {
             <div role="img" aria-label={`Miles per week, oldest first: ${weeks.join(", ")}`} className="flex h-32 items-end gap-1.5">
               {weeks.map((miles, i) => (
                 <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-[11px] tabular-nums text-[var(--app-muted)]">{miles || ""}</span>
-                  <span className="w-full" style={{ height: `${Math.max(2, (miles / peak) * 96)}px`, background: i === weeks.length - 1 ? "var(--app-accent)" : miles ? "var(--app-text)" : "var(--app-line)" }} />
+                  <span className="num text-[11px] text-[var(--app-muted)]">{miles || ""}</span>
+                  <span className="te-bar w-full" style={{ height: `${Math.max(2, (miles / peak) * 96)}px`, background: i === weeks.length - 1 ? "var(--app-accent)" : miles ? "var(--app-text)" : "var(--app-line)" }} />
                 </div>
               ))}
             </div>

@@ -51,7 +51,7 @@ export function CoachSwitcher({ profile, onChanged, beforeChange }: Props) {
             <button key={coach.id} type="button" disabled={saving !== null}
               onClick={() => void choose(coach.id)}
               aria-pressed={selected}
-              className={`coach-choice min-h-11 rounded-[var(--radius-control)] p-3 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)] disabled:opacity-60 ${selected ? "border-[var(--app-accent)] bg-[color-mix(in_srgb,var(--app-accent),var(--app-raised)_80%)]" : ""}`}>
+              className={`te-key te-key-light te-key-wide min-h-11 p-3 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)] disabled:opacity-60 ${selected ? "border-[var(--app-accent)] bg-[color-mix(in_srgb,var(--app-accent),var(--app-raised)_80%)]" : ""}`}>
               <span className="block font-semibold text-[var(--app-text)]">{coach.name}</span>
               <span className="mt-1 block text-sm text-[var(--app-muted)]">{coach.vibe}</span>
               <span className="mt-1 block text-xs leading-relaxed text-[var(--app-muted)]">{coach.communication}</span>

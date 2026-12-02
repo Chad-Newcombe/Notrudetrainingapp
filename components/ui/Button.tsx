@@ -20,14 +20,12 @@ type ButtonAsLink = SharedProps &
 
 export type ButtonProps = ButtonAsButton | ButtonAsLink;
 
-const base =
-  "inline-flex min-h-11 items-center justify-center min-h-12 w-auto border px-6 py-3 text-[15px] font-semibold transition-[transform,background-color,border-color] duration-100 active:scale-[0.985] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-focus)] disabled:pointer-events-none disabled:opacity-45";
+// Faceplate keys (see components/te/Key): dark for the main action, light for the rest.
+const base = "te-key te-key-wide justify-center text-center disabled:pointer-events-none disabled:opacity-45";
 
 const variants = {
-  primary:
-    "border-[var(--app-text)] bg-[var(--app-text)] text-[var(--app-canvas)] hover:bg-[color-mix(in_srgb,var(--app-text),var(--app-canvas)_14%)]",
-  ghost:
-    "border-[var(--app-text)] bg-transparent text-[var(--app-text)] hover:bg-[var(--app-raised)]",
+  primary: "te-key-dark",
+  ghost: "te-key-light",
 };
 
 export function Button(props: ButtonProps) {

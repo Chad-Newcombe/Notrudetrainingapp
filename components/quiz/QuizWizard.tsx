@@ -105,7 +105,7 @@ const initialDraft: Draft = {
 };
 
 const fieldClass =
-  "min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--app-line)] bg-[var(--app-raised)] px-4 py-3 text-base text-[var(--app-text)] placeholder:text-[var(--app-muted)] focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-[var(--app-focus)]";
+  "min-h-11 w-full te-well px-4 py-3 text-base text-[var(--app-text)] placeholder:text-[var(--app-muted)] focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-[var(--app-focus)]";
 
 export function QuizWizard({ profile: existing, hasPlan }: { profile: UserProfile | null; hasPlan: boolean }) {
   const router = useRouter();

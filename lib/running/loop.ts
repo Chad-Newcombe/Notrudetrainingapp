@@ -161,3 +161,22 @@ export function undoAdjustment(plan: TrainingPlan, adjustment: Adjustment, logs:
 }
 
 export const bodyPartLabel = (part: BodyPart) => part[0]!.toUpperCase() + part.slice(1);
+
+/** history: the last 6 full weeks of miles, oldest first; the usual range comes from the last 4. */
+export type WeekLoad = { soFar: number; planned: number; low: number; high: number; usual: number; word: string; history: number[] };
+
+/**
+ * This week against the runner's usual: the range of their last four weeks with running, in words
+ * rather than a percentage. Null until there are three such weeks to compare with.
+ */
+export function weekLoad(runs: RunSummary[], plan: TrainingPlan, now = new Date()): WeekLoad | null {
+  const history = weeklyMiles(usableRuns(runs), now, 6);
+  const weeks = history.slice(-4).filter(Boolean).sort((a, b) => a - b);
+  if (weeks.length < 3) return null;
+  const from = new Date(plan.weekStartIso).getTime();
+  const soFar = Math.round(usableRuns(runs).filter((r) => Date.parse(r.startedAt) >= from).reduce((sum, r) => sum + r.distanceM / METERS_PER_MILE, 0) * 10) / 10;
+  const planned = plan.sessions.reduce((sum, s) => sum + milesOf(s), 0);
+  const low = weeks[0]!, high = weeks.at(-1)!, usual = weeks[Math.floor(weeks.length / 2)]!;
+  const word = soFar > high * 1.1 ? "Above your usual" : soFar >= low ? "In your range" : planned >= low && planned <= high * 1.1 ? "On track for your usual" : "Lighter than usual";
+  return { soFar, planned, low, high, usual, word, history };
+}

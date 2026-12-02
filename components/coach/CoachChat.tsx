@@ -52,7 +52,7 @@ export function CoachNavigation() {
       </div>
       <Link
         href="/inbox"
-        className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border border-[var(--app-line)] bg-[var(--app-raised)] px-3 text-sm font-semibold text-[var(--app-text)] focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)]"
+        className="te-key te-key-light te-key-small"
       >
         <Inbox size={17} aria-hidden="true" /> Inbox
       </Link>
@@ -428,12 +428,12 @@ function CoachChatInner({
             <p className="text-lg font-semibold leading-tight text-[var(--app-text)]">{coach.name}</p>
             <p className="truncate text-sm text-[var(--app-muted)]">{busy ? "Writing…" : coach.vibe}</p>
           </div>
-          <Link href="/inbox" aria-label="Inbox" className="flex size-11 items-center justify-center border border-[var(--app-line)] bg-[var(--app-raised)] text-[var(--app-text)]"><Inbox size={18} aria-hidden /></Link>
+          <Link href="/inbox" aria-label="Inbox" className="te-key te-key-light te-key-small"><Inbox size={18} aria-hidden /></Link>
         </header>
         <CoachSwitcher profile={activeProfile} beforeChange={() => archiveCoachConversation(conversationId)} onChanged={() => router.push("/coach")} />
       </>}
       {storageError && <p role="alert">Couldn’t save your latest messages. Keep this chat open and try again.</p>}
-      {offline && <p className="border border-[var(--app-line)] bg-[var(--app-raised)] px-3 py-2 text-sm text-[var(--app-muted)]">
+      {offline && <p className="te-card px-3 py-2 text-sm text-[var(--app-muted)]">
         You’re offline. Reconnect to get a reply.
       </p>}
 
@@ -447,7 +447,7 @@ function CoachChatInner({
             <div className="flex flex-wrap gap-2">
               {starters.map((starter) => (
                 <button key={starter} type="button" disabled={busy || sessionClosed} onClick={() => void submit(starter)}
-                  className="min-h-10 border border-[var(--app-line)] bg-[var(--app-raised)] px-3.5 text-[15px] text-[var(--app-text)]">{starter}</button>
+                  className="te-key te-key-light te-key-small normal-case tracking-normal">{starter}</button>
               ))}
             </div>
           </div>
@@ -463,7 +463,7 @@ function CoachChatInner({
       </div>
 
       {error ? (
-        <div className="flex flex-col gap-2 border border-[var(--app-line)] bg-[var(--app-raised)] px-4 py-3 text-sm text-[var(--app-text)]" role="alert">
+        <div className="flex flex-col gap-2 te-card px-4 py-3 text-sm text-[var(--app-text)]" role="alert">
           <p>{coach.name} couldn&apos;t reply right now. Nothing you typed was lost.</p>
           <button type="button" onClick={() => retry()} className="self-start font-semibold text-[var(--app-text)] underline underline-offset-4">
             Try again
@@ -494,12 +494,12 @@ function MessageBubble({ message, coachId }: { message: UIMessage; coachId: Coac
   const text = uiMessageText(message);
   if (!text) return null;
   if (isUser) return (
-    <div className="ml-auto max-w-[85%] whitespace-pre-line bg-[var(--app-text)] px-4 py-3 text-base leading-relaxed text-[var(--app-canvas)]">{text}</div>
+    <div className="ml-auto max-w-[85%] whitespace-pre-line rounded-[14px] bg-[var(--te-key-dark)] px-4 py-3 text-base leading-relaxed text-[var(--te-ink-reverse)]">{text}</div>
   );
   return (
     <div className="mr-auto flex max-w-[92%] items-start gap-2.5">
       <CoachAvatar coachId={coachId} size="xs" className="mt-1" />
-      <div className="whitespace-pre-line border border-[var(--app-line)] bg-[var(--app-raised)] px-4 py-3 text-base leading-relaxed text-[var(--app-text)]">{text}</div>
+      <div className="whitespace-pre-line te-card px-4 py-3 text-base leading-relaxed text-[var(--app-text)]">{text}</div>
     </div>
   );
 }

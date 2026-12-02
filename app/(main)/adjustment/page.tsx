@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Key } from "@/components/te/Key";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { DAY_LABELS } from "@/lib/dates";
@@ -18,7 +19,7 @@ export default function AdjustmentPage() {
 function Run({ session, label, muted }: { session: PlanSession; label: string; muted?: boolean }) {
   return (
     <div className={`flex flex-col gap-1 p-4 ${muted ? "border border-[var(--app-line)]" : "bg-[var(--app-raised)]"}`}>
-      <span className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">{label}</span>
+      <span className="eyebrow">{label}</span>
       <span className={`text-base font-semibold ${muted ? "text-[var(--app-muted)]" : "text-[var(--app-text)]"}`}>{session.title}</span>
       <span className="text-sm text-[var(--app-text-2)]">{session.steps.map((s) => s.detail).join(", then ")}</span>
     </div>
@@ -52,8 +53,8 @@ function Explained() {
 
   return (
     <main className="flex min-h-[calc(100dvh-3.25rem)] flex-col gap-5 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
-      <p className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">Adjustment · {DAY_LABELS[adjustment.after.dayIndex]}</p>
-      <h1 className="text-[2.125rem] font-semibold leading-[1.05] tracking-[-0.03em] text-[var(--app-text)]">{adjustment.status === "undone" ? "Changed back." : "Here’s what changed."}</h1>
+      <p className="eyebrow">Adjustment · {DAY_LABELS[adjustment.after.dayIndex]}</p>
+      <h1 className="te-title">{adjustment.status === "undone" ? "Changed back." : "Here’s what changed."}</h1>
       <p className="text-[17px] leading-relaxed text-[var(--app-text-2)]">{adjustment.explanation}</p>
       <div className="flex flex-col gap-2.5">
         <Run session={adjustment.before} label="Was" muted={adjustment.status === "applied"} />
@@ -61,8 +62,8 @@ function Explained() {
       </div>
       {message ? <p role="status" className="text-[15px] text-[var(--app-text)]">{message}</p> : null}
       <div className="mt-auto flex flex-col gap-3">
-        <Link href="/today" className="flex min-h-12 items-center justify-center bg-[var(--app-text)] px-5 text-[15px] font-semibold text-[var(--app-canvas)]">Back to your week</Link>
-        {canUndo ? <button type="button" onClick={() => void undo(adjustment)} className="min-h-12 border border-[var(--app-text)] text-[15px] font-semibold text-[var(--app-text)]">Undo this change</button> : null}
+        <Key wide href="/today" legend="Back to your week" />
+        {canUndo ? <Key wide tone="light" legend="Undo this change" onPress={() => void undo(adjustment)} /> : null}
       </div>
     </main>
   );
