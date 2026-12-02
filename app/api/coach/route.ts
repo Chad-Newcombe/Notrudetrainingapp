@@ -1,3 +1,4 @@
+import { aiAccessDenied } from "@/lib/ai/access";
 import {
   convertToModelMessages,
   generateText,
@@ -63,6 +64,8 @@ function buildCoachSystem(body: CoachRequestBody, planChange: boolean, saved?: s
 }
 
 export async function POST(req: Request) {
+  const denied = await aiAccessDenied(req);
+  if (denied) return denied;
   const body = (await req.json()) as CoachRequestBody;
 
   const userText = lastUserText(body.messages);

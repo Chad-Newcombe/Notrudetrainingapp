@@ -1,5 +1,6 @@
 "use client";
 
+import { DeleteAccount } from "@/components/account/DeleteAccount";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Cloud, LockKeyhole } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
@@ -120,6 +121,7 @@ export default function AccountPage() {
             </>
           )}
           <Button variant="ghost" className="w-full" disabled={busy} onClick={() => void authRequest("sign-out", {})}>Sign out</Button>
+          <DeleteAccount />
         </section>
       ) : (
         <form key={String(create)} onSubmit={submit} className="panel space-y-4 p-5">

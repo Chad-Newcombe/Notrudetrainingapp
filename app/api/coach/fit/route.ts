@@ -1,3 +1,4 @@
+import { aiAccessDenied } from "@/lib/ai/access";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { getModel, localGenerationOptions } from "@/lib/ai/model";
@@ -6,6 +7,8 @@ import { COACH_PRESETS } from "@/lib/coaches/presets";
 const requestSchema = z.object({ coachId: z.enum(["river", "jax", "sol", "nova", "knox", "riff"]), text: z.string().trim().min(1).max(24_000), declinedSwitchSuggestion: z.boolean().optional() }).strict();
 const outputSchema = z.object({ suggestion: coachFitSuggestionSchema.nullable() }).strict();
 export async function POST(req: Request) {
+  const denied = await aiAccessDenied(req);
+  if (denied) return denied;
   let body: z.infer<typeof requestSchema>;
   try { body = requestSchema.parse(await req.json()); }
   catch { return Response.json({ error: "A coach and a bounded style request are required." }, { status: 400 }); }

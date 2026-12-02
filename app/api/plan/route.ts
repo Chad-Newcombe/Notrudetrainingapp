@@ -1,3 +1,4 @@
+import { aiAccessDenied } from "@/lib/ai/access";
 import { generateText, Output } from "ai";
 import { EMPATHY_SYSTEM_RULES } from "@/lib/ai/empathy";
 import { fixturePlanForProfile } from "@/lib/ai/fixtures";
@@ -20,6 +21,8 @@ const PROGRAMMING_RULES = [
 ].join(" ");
 
 export async function POST(req: Request) {
+  const denied = await aiAccessDenied(req);
+  if (denied) return denied;
   const body = (await req.json()) as {
     profile: UserProfile;
     notes?: string;
