@@ -58,7 +58,7 @@ function CheckIn() {
   }
 
   if (reply) return (
-    <main className="flex min-h-[calc(100dvh-3.25rem)] flex-col gap-5 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
+    <main className="flex min-h-[calc(100dvh-47px-max(.75rem,env(safe-area-inset-top)))] flex-col gap-5 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
       <section className={`flex flex-col gap-3 te-card p-5 ${reply.pro ? "pro-outline" : "border border-[var(--app-line)]"}`}>
         <div className="flex items-center gap-2"><CoachAvatar coachId={coach.id} size="xs" /><span className="text-sm font-semibold text-[var(--app-text)]">{coach.name}</span></div>
         <p className="text-lg leading-relaxed text-[var(--app-text)]">{reply.text}</p>
@@ -75,7 +75,7 @@ function CheckIn() {
   );
 
   return (
-    <main className="flex min-h-[calc(100dvh-3.25rem)] flex-col gap-5 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
+    <main className="flex min-h-[calc(100dvh-47px-max(.75rem,env(safe-area-inset-top)))] flex-col gap-5 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
       <p className="eyebrow">Check-in · optional</p>
       <h1 className="te-title">
         {session ? `How did ${DAY_LABELS[session.dayIndex]}'s run feel?` : "How are you doing?"}

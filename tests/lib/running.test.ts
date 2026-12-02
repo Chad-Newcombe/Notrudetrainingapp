@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heartThirds } from "@/lib/health/runs";
+import { heartThirds, runSteps } from "@/lib/health/runs";
 import { firstRead, formatPace, weeklyMiles } from "@/lib/running/first-read";
 import { buildRunningWeek } from "@/lib/running/plan-engine";
 import { sampleRuns } from "@/lib/running/sample";
@@ -77,4 +77,12 @@ it("keeps one entry per workout when a source repeats it", async () => {
   const w = { workoutType: "running" as const, duration: 1800, startDate: "2026-09-29T07:00:00Z", endDate: "2026-09-29T07:30:00Z" };
   expect(uniqueWorkouts([{ ...w, platformId: "a" }, { ...w, platformId: "a" }, { ...w, platformId: "b" }])).toHaveLength(2);
   expect(uniqueWorkouts([w, { ...w }])).toHaveLength(1);
+});
+
+it("counts a run's steps from one source, not iPhone and Watch added together", () => {
+  expect(runSteps([
+    { value: 3000, sourceId: "watch" }, { value: 2400, sourceId: "watch" },
+    { value: 2900, sourceId: "phone" }, { value: 2300, sourceId: "phone" },
+  ])).toBe(5400);
+  expect(runSteps([])).toBe(0);
 });

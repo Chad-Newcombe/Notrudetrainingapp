@@ -23,6 +23,13 @@ export function uniqueWorkouts(workouts: Workout[]): Workout[] {
   return workouts.filter((w) => { const key = w.platformId ?? `${w.startDate}|${Math.round(w.duration)}`; if (seen.has(key)) return false; seen.add(key); return true; });
 }
 
+/** Steps in a run. iPhone and Watch both count the same steps, so take the busiest source, not the sum. */
+export function runSteps(samples: { value: number; sourceName?: string; sourceId?: string }[]): number {
+  const bySource = new Map<string, number>();
+  for (const s of samples) { const key = s.sourceId ?? s.sourceName ?? ""; bySource.set(key, (bySource.get(key) ?? 0) + s.value); }
+  return Math.max(0, ...bySource.values());
+}
+
 async function summarize(workout: Workout): Promise<RunSummary> {
   const start = Date.parse(workout.startDate);
   const end = Date.parse(workout.endDate);
@@ -30,7 +37,7 @@ async function summarize(workout: Workout): Promise<RunSummary> {
     Health.readSamples({ dataType: "heartRate", startDate: workout.startDate, endDate: workout.endDate, limit: 2000 }).catch(() => ({ samples: [] })),
     Health.readSamples({ dataType: "steps", startDate: workout.startDate, endDate: workout.endDate, limit: 500 }).catch(() => ({ samples: [] })),
   ]);
-  const totalSteps = steps.samples.reduce((sum, s) => sum + s.value, 0);
+  const totalSteps = runSteps(steps.samples);
   return {
     id: workout.platformId ?? `${workout.startDate}-${workout.duration}`,
     startedAt: workout.startDate,

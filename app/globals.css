@@ -237,9 +237,9 @@ summary { -webkit-tap-highlight-color: transparent; }
 *::-webkit-scrollbar { display: none; }
 
 /* Screens off the bento home: a round back button where iOS puts it, and room above the home indicator. */
-.main-back { position: fixed; z-index: 40; left: 1rem; top: max(.75rem, env(safe-area-inset-top)); display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px;
+.main-back { position: absolute; z-index: 40; left: 1rem; top: max(.75rem, env(safe-area-inset-top)); display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px;
   --bento-glass-bg: color-mix(in srgb, var(--app-raised), transparent 20%); --bento-glass-top: rgba(255,255,255,.12); --bento-glass-line: var(--app-line); --bento-text: var(--app-text); }
-.main-back-clearance { padding-top: 3.25rem; padding-bottom: env(safe-area-inset-bottom); }
+.main-back-clearance { padding-top: calc(max(.75rem, env(safe-area-inset-top)) + 47px); padding-bottom: env(safe-area-inset-bottom); }
 .atmosphere-dark { background: var(--app-canvas); }
 
 .panel {

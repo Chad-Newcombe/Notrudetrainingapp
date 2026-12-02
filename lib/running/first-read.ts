@@ -13,7 +13,7 @@ export const formatPace = (sec: number) => `${Math.floor(sec / 60)}:${String(Mat
 export const usableRuns = (runs: RunSummary[]) => runs.filter((run) => run.distanceM >= 800 && run.durationSec >= 300 && paceOf(run) > 240 && paceOf(run) < 1200);
 
 /** Start of the week (Monday, local midnight) `weeksAgo` full weeks before the current one. */
-function weekStart(now: Date, weeksAgo: number) {
+export function weekStart(now: Date, weeksAgo: number) {
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
   start.setDate(start.getDate() - mondayIndex(start) - 7 * weeksAgo);

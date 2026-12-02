@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { HealthConnections } from "@/components/progress/HealthConnections";
 import { RealRunsCard } from "@/components/health/RealRunsCard";
 import { appleHealthAvailable, readBody } from "@/lib/health/runs";
-import { firstRead, formatPace, usableRuns } from "@/lib/running/first-read";
+import { firstRead, formatPace, usableRuns, weekStart } from "@/lib/running/first-read";
 import { METERS_PER_MILE, type RunSummary, type RunningRecord } from "@/lib/running/types";
 import { getRunning } from "@/lib/store/running";
 
@@ -40,8 +40,12 @@ export function HealthMetrics() {
   useEffect(() => { if (appleHealthAvailable()) void readBody().then(setBody).catch(() => undefined); }, []);
   if (record === undefined) return null;
 
-  const runs = usableRuns(record?.runs ?? []);
-  const read = firstRead(runs);
+  const allRuns = usableRuns(record?.runs ?? []);
+  const read = firstRead(allRuns);
+  // Everything on this page reads the same last 8 weeks the charts do.
+  const since = weekStart(new Date(), 8).getTime();
+  const runs = allRuns.filter((r) => Date.parse(r.startedAt) >= since);
+  const lastRun = allRuns.reduce<string | undefined>((latest, r) => (!latest || r.startedAt > latest ? r.startedAt : latest), undefined);
   const weeks = read.weeklyMiles;
   const peak = Math.max(...weeks, 1);
   const lastWeek = weeks.at(-1) ?? 0;
@@ -66,7 +70,9 @@ export function HealthMetrics() {
 
       {record ? <RealRunsCard record={record} onDone={() => void getRunning().then(setRecord)} /> : null}
 
-      {!runs.length ? (
+      {!runs.length && lastRun ? (
+        <p className="te-card p-4 text-base text-[var(--app-text)]">No runs in the last 8 weeks. Your last one was {new Date(lastRun).toLocaleDateString(undefined, { month: "short", day: "numeric" })}. The charts fill in as new runs sync from Apple Health.</p>
+      ) : !runs.length ? (
         <p className="te-card p-4 text-base text-[var(--app-text)]">No runs yet. <Link href="/?start=1" className="font-semibold underline underline-offset-4">Connect Apple Health</Link> and they&apos;ll show up here.</p>
       ) : (
         <>
