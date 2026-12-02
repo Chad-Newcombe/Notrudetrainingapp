@@ -1,37 +1,25 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
-import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { useAccount } from "@/components/account/AccountProvider";
 import { CoachAvatar } from "@/components/coach/CoachAvatar";
 import { CoachMemoryManager } from "@/components/coach/CoachMemoryManager";
 import { HealthCheck } from "@/components/health/HealthCheck";
 import { EmailSettings } from "@/components/settings/EmailSettings";
 import { HealthConnections } from "@/components/progress/HealthConnections";
+import { Tile } from "@/components/te/Tile";
 import { AppearanceControl } from "@/components/theme/AppearanceControl";
 import { getCoach } from "@/lib/coaches/presets";
 import { useNotrudeStore } from "@/lib/hooks/useNotrudeStore";
-
-function Row({ href, title, detail, lead }: { href: string; title: string; detail?: string; lead?: ReactNode }) {
-  return (
-    <li>
-      <Link href={href} className="flex min-h-14 items-center gap-3 border-b border-[var(--app-line)] px-4 py-3 shadow-[0_1px_0_var(--te-highlight)] last:border-0 last:shadow-none active:bg-[var(--app-raised-strong)]">
-        {lead}
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-base font-semibold text-[var(--app-text)]">{title}</span>
-          {detail ? <span className="truncate text-sm text-[var(--app-muted)]">{detail}</span> : null}
-        </span>
-        <ChevronRight size={18} aria-hidden className="text-[var(--app-muted)]" />
-      </Link>
-    </li>
-  );
-}
+import { firstRead } from "@/lib/running/first-read";
+import { getRunning } from "@/lib/store/running";
 
 export default function MorePage() {
   const { profile, reload } = useNotrudeStore();
   const { user } = useAccount();
   const coach = getCoach(profile?.coachId);
+  const [lastWeek, setLastWeek] = useState<number>();
+  useEffect(() => { void getRunning().then((r) => { if (r?.runs.length) setLastWeek(firstRead(r.runs).weeklyMiles.at(-1)); }); }, []);
 
   return (
     <main className="flex flex-col gap-8 px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4">
@@ -42,18 +30,16 @@ export default function MorePage() {
 
       <section aria-labelledby="plan-heading" className="flex flex-col gap-2">
         <h2 id="plan-heading" className="eyebrow">Your training</h2>
-        <ul className="te-card">
-          <Row href="/progress" title="Your running" detail="Miles, pace, heart rate and sleep" />
-          <Row href="/?start=1" title="Rebuild my week from my runs" detail="Reads Apple Health and starts a fresh week" />
-          <Row href="/coach" title={`Coach voice: ${coach.name}`} detail={coach.vibe} lead={<CoachAvatar coachId={coach.id} size="xs" />} />
-        </ul>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Tile href="/progress" label="Last week" value={lastWeek} unit="mi" detail="Pace, heart rate, sleep" />
+          <Tile href="/coach" label="Coach voice" value={coach.name} detail={coach.vibe} lead={<CoachAvatar coachId={coach.id} size="xs" />} />
+          <Tile href="/?start=1" label="Your week" value="Rebuild from my runs" detail="Reads Apple Health and starts a fresh week" className="col-span-2" />
+        </div>
       </section>
 
       <section aria-labelledby="account-heading" className="flex flex-col gap-2">
         <h2 id="account-heading" className="eyebrow">Account</h2>
-        <ul className="te-card">
-          <Row href="/account" title={user ? "Your account" : "Sign in"} detail={user ? user.email : "Keep your week and runs on every device"} />
-        </ul>
+        <Tile href="/account" label={user ? "Signed in" : "Not signed in"} value={user ? "Your account" : "Sign in"} detail={user ? user.email : "Keep your week and runs on every device"} />
       </section>
 
       <EmailSettings />

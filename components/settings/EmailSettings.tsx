@@ -33,12 +33,13 @@ export function EmailSettings() {
           <Link href="/account" className="font-semibold text-[var(--app-text)] underline underline-offset-4">Sign in</Link> to get your first read and a weekly catch-up by email.
         </p>
       ) : (
-        <div className="te-card">
-          <p className="border-b border-[var(--app-line)] px-4 py-3 text-sm text-[var(--app-muted)]">Sent to {user.email}. No newsletter.</p>
+        <div className="flex flex-col gap-2.5">
+          <p className="text-sm text-[var(--app-muted)]">Sent to {user.email}. No newsletter.</p>
           {OPTIONS.map((option) => (
-            <label key={option.key} className="flex items-center gap-3 border-b border-[var(--app-line)] px-4 py-3 last:border-0">
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-base font-semibold text-[var(--app-text)]">{option.title}</span>
+            <label key={option.key} className="te-card flex items-center gap-3 p-4">
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="eyebrow">{option.title}</span>
+                <span className="text-[1.25rem] font-bold leading-tight text-[var(--app-text)]">{prefs[option.key] ? "On" : "Off"}</span>
                 <span className="text-sm text-[var(--app-muted)]">{option.detail}</span>
               </span>
               <input type="checkbox" role="switch" checked={prefs[option.key]} disabled={!record} onChange={() => void toggle(option.key)}

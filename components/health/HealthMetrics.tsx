@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { HealthConnections } from "@/components/progress/HealthConnections";
 import { RealRunsCard } from "@/components/health/RealRunsCard";
+import { Tile } from "@/components/te/Tile";
 import { appleHealthAvailable, readBody } from "@/lib/health/runs";
 import { firstRead, formatPace, usableRuns, weekStart } from "@/lib/running/first-read";
 import { METERS_PER_MILE, type RunSummary, type RunningRecord } from "@/lib/running/types";
@@ -24,13 +25,6 @@ function Section({ title, tag, children, note }: { title: string; tag?: "solid" 
     </section>
   );
 }
-
-const Stat = ({ label, value, unit }: { label: string; value?: string | number; unit?: string }) => (
-  <div className="flex flex-col gap-1 te-card p-4">
-    <span className="eyebrow">{label}</span>
-    <span className="num text-[1.75rem] font-bold leading-none text-[var(--app-text)]">{value ?? "–"}{value != null && unit ? <span className="ml-1 text-sm font-medium text-[var(--app-muted)]">{unit}</span> : null}</span>
-  </div>
-);
 
 /** Your running, laid out like the first read: how much, when, how easy, how the heart holds up. */
 export function HealthMetrics() {
@@ -77,12 +71,12 @@ export function HealthMetrics() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2.5">
-            <Stat label="Last week" value={lastWeek} unit="mi" />
-            <Stat label="Easy pace" value={read.easyPace ? formatPace((read.easyPace[0] + read.easyPace[1]) / 2) : undefined} unit="/mi" />
-            <Stat label="Resting HR" value={body.restingHr} unit="bpm" />
-            <Stat label="Sleep" value={body.sleepHours} unit="h a night" />
-            <Stat label="Cadence" value={cadence.length ? Math.round(cadence.reduce((a, b) => a + b, 0) / cadence.length) : undefined} unit="spm" />
-            <Stat label="Runs a week" value={read.weeksOfHistory ? Math.round(read.runsFound / read.weeksOfHistory) : undefined} />
+            <Tile label="Last week" value={lastWeek} unit="mi" />
+            <Tile label="Easy pace" value={read.easyPace ? formatPace((read.easyPace[0] + read.easyPace[1]) / 2) : undefined} unit="/mi" />
+            <Tile label="Resting HR" value={body.restingHr} unit="bpm" />
+            <Tile label="Sleep" value={body.sleepHours} unit="h a night" />
+            <Tile label="Cadence" value={cadence.length ? Math.round(cadence.reduce((a, b) => a + b, 0) / cadence.length) : undefined} unit="spm" />
+            <Tile label="Runs a week" value={read.weeksOfHistory ? Math.round(read.runsFound / read.weeksOfHistory) : undefined} />
           </div>
           {!appleHealthAvailable() ? <p className="-mt-4 text-[13px] text-[var(--app-muted)]">Resting heart rate and sleep come from Apple Health on iPhone.</p> : null}
 

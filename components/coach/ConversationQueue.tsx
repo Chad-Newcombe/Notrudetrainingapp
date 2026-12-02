@@ -17,10 +17,8 @@ export function ConversationQueue({ conversations, coachId }: {
             return (
               <li key={record.id}>
                 <Link href={`/coach/history/${record.id}`} className="te-card block p-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)]">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="font-semibold text-[var(--app-text)]">{record.title || "Conversation"}</h3>
-                    <time dateTime={date} className="text-xs text-[var(--app-muted)]">{new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time>
-                  </div>
+                  <time dateTime={date} className="eyebrow">{new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time>
+                  <h3 className="mt-1 text-[1.25rem] font-bold leading-tight text-[var(--app-text)]">{record.title || "Conversation"}</h3>
                   {record.summary ? <p className="mt-2 truncate text-sm text-[var(--app-muted)]">{record.summary}</p> : null}
                   {record.resultLabels.length > 0 ? <div className="mt-3 flex flex-wrap gap-2">
                     {record.resultLabels.map((label, index) => <span key={index} className="rounded-[var(--radius-control)] border border-[var(--app-line)] px-2 py-1 text-xs font-semibold text-[var(--app-text)]">{label}</span>)}
