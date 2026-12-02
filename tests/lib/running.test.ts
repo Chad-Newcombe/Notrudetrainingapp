@@ -71,3 +71,10 @@ describe("plan engine", () => {
     expect(plan.sessions[0]!.steps[0]!.detail).toMatch(/easy enough to talk/);
   });
 });
+
+it("keeps one entry per workout when a source repeats it", async () => {
+  const { uniqueWorkouts } = await import("@/lib/health/runs");
+  const w = { workoutType: "running" as const, duration: 1800, startDate: "2026-09-29T07:00:00Z", endDate: "2026-09-29T07:30:00Z" };
+  expect(uniqueWorkouts([{ ...w, platformId: "a" }, { ...w, platformId: "a" }, { ...w, platformId: "b" }])).toHaveLength(2);
+  expect(uniqueWorkouts([w, { ...w }])).toHaveLength(1);
+});

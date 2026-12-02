@@ -8,16 +8,14 @@ import { CoachAvatar } from "@/components/coach/CoachAvatar";
 import { RealRunsCard } from "@/components/health/RealRunsCard";
 import { getCoach } from "@/lib/coaches/presets";
 import { DAY_LABELS, dayIndexInPlanWeek } from "@/lib/dates";
-import { appleHealthAvailable, mergeRuns, readRuns } from "@/lib/health/runs";
-import { applyChanges, logsFromRuns, runForSession, runLine, sessionDate, signals, type Signal } from "@/lib/running/loop";
+import { syncRuns } from "@/lib/health/sync";
+import { applyChanges, runForSession, runLine, sessionDate, signals, type Signal } from "@/lib/running/loop";
 import { buildRunningWeek } from "@/lib/running/plan-engine";
 import type { RunningRecord } from "@/lib/running/types";
-import { savePlan, upsertLog } from "@/lib/store";
+import { savePlan } from "@/lib/store";
 import { getRunning, saveRunning } from "@/lib/store/running";
 import type { TrainingPlan, UserProfile, WorkoutLog } from "@/lib/types";
 
-const SYNC_KEY = "notrude-runs-synced";
-const SYNC_EVERY = 15 * 60_000;
 
 type Props = { profile: UserProfile; plan: TrainingPlan; logs: WorkoutLog[]; reload: () => Promise<void> };
 
@@ -30,20 +28,14 @@ export function WeekHome({ profile, plan, logs, reload }: Props) {
   const refresh = useCallback(async () => setRecord(await getRunning()), []);
   useEffect(() => { void refresh(); }, [refresh]);
 
-  // New runs from Apple Health fill in the week on their own: no ticking things off.
+  // New runs from Apple Health fill in the week on their own, on open and whenever the app comes back.
   useEffect(() => {
-    if (!record || record.sample || !appleHealthAvailable()) return;
-    try { if (Date.now() - Number(sessionStorage.getItem(SYNC_KEY) ?? 0) < SYNC_EVERY) return; sessionStorage.setItem(SYNC_KEY, String(Date.now())); } catch { /* sync anyway */ }
-    void (async () => {
-      const fresh = await readRuns(undefined, new Date(), 30, 14).catch(() => []);
-      if (!fresh.length) return;
-      const next = { ...record, runs: mergeRuns(record.runs, fresh), syncedAt: new Date().toISOString() };
-      await saveRunning(next);
-      for (const log of logsFromRuns(plan, next.runs, logs)) await upsertLog(log);
-      setRecord(next);
-      await reload();
-    })();
-  }, [record, plan, logs, reload]);
+    const sync = () => void syncRuns(plan).then(async (next) => { if (next) { setRecord(next); await reload(); } }).catch(() => undefined);
+    const onShow = () => { if (document.visibilityState === "visible") sync(); };
+    sync();
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [plan, reload]);
 
   async function answer(signal: Signal, index: number) {
     if (!record) return;
@@ -117,6 +109,14 @@ export function WeekHome({ profile, plan, logs, reload }: Props) {
       </header>
 
       {record ? <RealRunsCard record={record} onDone={() => void refresh().then(reload)} /> : null}
+
+      {record && !record.sample && !plan.sessions.some((s) => / mi$/.test(s.title)) ? (
+        <section className="flex flex-col gap-3 border border-[var(--app-text)] bg-[var(--app-raised)] p-5">
+          <p className="eyebrow">From the old app</p>
+          <p className="text-base leading-relaxed text-[var(--app-text)]">This week was planned before the running coach. Build a running week from your {record.runs.length} runs in Apple Health instead.</p>
+          <button type="button" onClick={() => void planThisWeek()} className="min-h-12 bg-[var(--app-text)] px-5 text-[15px] font-semibold text-[var(--app-canvas)]">Build my running week</button>
+        </section>
+      ) : null}
 
       {today == null ? (
         <section className="flex flex-col gap-4 bg-[var(--app-text)] p-5 text-[var(--app-canvas)]">

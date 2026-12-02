@@ -17,6 +17,12 @@ export function heartThirds(samples: { startDate: string; value: number }[], sta
   return parts.every((part) => part.length) ? parts.map((part) => Math.round(mean(part))) as [number, number, number] : undefined;
 }
 
+/** One entry per workout, even if a source repeats it: by HealthKit ID, else start time and length. */
+export function uniqueWorkouts(workouts: Workout[]): Workout[] {
+  const seen = new Set<string>();
+  return workouts.filter((w) => { const key = w.platformId ?? `${w.startDate}|${Math.round(w.duration)}`; if (seen.has(key)) return false; seen.add(key); return true; });
+}
+
 async function summarize(workout: Workout): Promise<RunSummary> {
   const start = Date.parse(workout.startDate);
   const end = Date.parse(workout.endDate);
@@ -28,7 +34,7 @@ async function summarize(workout: Workout): Promise<RunSummary> {
   return {
     id: workout.platformId ?? `${workout.startDate}-${workout.duration}`,
     startedAt: workout.startDate,
-    kind: workout.workoutType === "runningTreadmill" ? "treadmill" : "outdoor",
+    kind: workout.workoutType === "runningTreadmill" || workout.metadata?.HKIndoorWorkout === "1" || workout.metadata?.HKIndoorWorkout === "true" ? "treadmill" : "outdoor",
     durationSec: Math.round(workout.duration),
     distanceM: Math.round(workout.totalDistance ?? 0),
     hrThirds: heartThirds(heart.samples, start, end),
@@ -43,9 +49,9 @@ export async function readRuns(onProgress?: (found: number) => void, now = new D
   if (!available) throw new Error(reason || "Apple Health isn’t available on this device.");
   await Health.requestAuthorization({ read: [...READ], requestHistoryAccess: true });
   const range = { startDate: new Date(now.getTime() - days * DAY).toISOString(), endDate: now.toISOString(), limit: 200 };
-  const lists = await Promise.all((["running", "runningTreadmill"] as const).map((workoutType) =>
-    Health.queryWorkouts({ ...range, workoutType }).then((result) => result.workouts, () => [] as Workout[])));
-  const workouts = lists.flat().sort((a, b) => b.startDate.localeCompare(a.startDate)).slice(0, limit);
+  // One query: the plugin maps treadmill runs to "running" too, so asking for both returned every run twice.
+  const { workouts: found } = await Health.queryWorkouts({ ...range, workoutType: "running" });
+  const workouts = uniqueWorkouts(found).sort((a, b) => Date.parse(b.startDate) - Date.parse(a.startDate)).slice(0, limit);
   onProgress?.(workouts.length);
   const runs: RunSummary[] = [];
   // A few at a time, so a long history doesn't open hundreds of HealthKit queries at once.
