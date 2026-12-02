@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Jost, Space_Grotesk, Space_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AccountProvider } from "@/components/account/AccountProvider";
@@ -8,13 +7,14 @@ import { BOOT_MARK } from "@/lib/brand/boot-art";
 import { EdgeSwipeBack } from "@/components/shell/EdgeSwipeBack";
 import { AppThemeProvider } from "@/components/theme/AppThemeProvider";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const spaceMono = Space_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-space-mono", display: "swap" });
-const jost = Jost({ subsets: ["latin"], weight: ["300", "500"], variable: "--font-jost", display: "swap" });
+// Fonts ship in node_modules so builds never fetch from Google (CI failed when that fetch did).
+const inter = localFont({ src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", weight: "100 900", variable: "--font-inter", display: "swap" });
+const spaceMono = localFont({ src: [{ path: "../node_modules/@fontsource/space-mono/files/space-mono-latin-400-normal.woff2", weight: "400" }, { path: "../node_modules/@fontsource/space-mono/files/space-mono-latin-700-normal.woff2", weight: "700" }], variable: "--font-space-mono", display: "swap" });
+const jost = localFont({ src: [{ path: "../node_modules/@fontsource/jost/files/jost-latin-300-normal.woff2", weight: "300" }, { path: "../node_modules/@fontsource/jost/files/jost-latin-500-normal.woff2", weight: "500" }], variable: "--font-jost", display: "swap" });
 // Segment fonts for the display window: the "8" glyph lights every segment, which draws the ghost layer.
 const seg7 = localFont({ src: "../node_modules/dseg/fonts/DSEG7-Classic/DSEG7Classic-Regular.woff2", variable: "--font-seg7", display: "swap" });
 const seg14 = localFont({ src: "../node_modules/dseg/fonts/DSEG14-Classic/DSEG14Classic-Regular.woff2", variable: "--font-seg14", display: "swap" });
-const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-space-grotesk", display: "swap" });
+const spaceGrotesk = localFont({ src: [{ path: "../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2", weight: "500" }, { path: "../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-600-normal.woff2", weight: "600" }], variable: "--font-space-grotesk", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Not Rude Training",
