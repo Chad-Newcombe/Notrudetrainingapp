@@ -30,7 +30,7 @@ npm run preview
 
 Wait for **Ready**, then open [http://127.0.0.1:4310](http://127.0.0.1:4310) in a browser on the same machine. The **Notrude Preview** banner shows the Git commit and flags local edits. Compare that commit with the pull request before reviewing changes. Choose **Gentle start** on Welcome to try Today, Coach, and Inbox, or open **Sign in or create an account** to test saved progress.
 
-To pick up a new push, stop the preview with Ctrl+C, run `git pull --ff-only` from the branch you’re tracking, then run the commands above again. The preview builds into `.next-preview` and uses `.notrude/preview.sqlite` for test accounts. Use the same preview URL and browser to keep guest data between runs. The browser's guest data is scoped to this URL, and preview accounts use a separate database from the regular app.
+To pick up a new push, stop the preview with Ctrl+C, run `git pull --ff-only` from the branch you’re tracking, then run the commands above again. The preview builds into `.next-preview`; test accounts need `DATABASE_URL` in `.env.local`. Use the same preview URL and browser to keep guest data between runs. The browser's guest data is scoped to this URL,.
 
 If the preview was started on the shared cloud desktop, open the URL inside **Cloud browser**. To open the same URL in your own browser, run the preview on your own computer. If you’ve set up local Ollama, the preview uses the same model settings as the app.
 
@@ -91,7 +91,7 @@ Finishing a session asks for the minutes you did and how it felt (easy, about ri
 
 Past weeks are kept when a new week is planned. When a week ends, Today offers **Plan this week with {coach}**, which builds the new week from last week's plan and check-ins. The streak counts planned sessions in a row: rest days never break it, only a skipped or missed session does.
 
-The note on Today and the weekly update on Progress are written by the leading coach and saved once per day or week. Without a local model, built-in demo replies are used.
+The note on Today and the weekly update on Progress are written by the leading coach, saved for the day or week, and rewritten when you log or skip a session. Without a local model, built-in demo replies are used.
 
 ## Scripts
 
@@ -107,19 +107,34 @@ npm run lint      # ESLint
 2. Tap **Share** → **Add to Home Screen**.
 3. Launch from the home icon for standalone, safe-area layout (`manifest.webmanifest` + icons in `public/icons/`).
 
+## iOS app (Capacitor)
+
+`ios/` is a Capacitor shell around the hosted app. The coach, plan and sign-in run on the Next.js server, so the iPhone app loads that server instead of bundled files. `native/www` is only a fallback page for a build with no server address.
+
+1. Install full Xcode, then `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
+2. Point the app at a server and sync: `NOTRUDE_APP_URL=https://your-deployment npm run ios:sync`. To try a dev server on a phone on your own network, use `http://<this Mac's LAN address>:3100` and run Next.js with `-H 0.0.0.0`.
+3. `npm run ios:open`, choose your team under Signing & Capabilities, and run on a phone or simulator.
+4. For TestFlight from Xcode: Product → Archive, then Distribute App → App Store Connect.
+
+TestFlight without a Mac build: the **Notrude iOS** workflow builds on a GitHub macOS runner and uploads with an App Store Connect API key (Admin role), which lets Xcode sign automatically. Set the repository secrets `APPLE_TEAM_ID`, `ASC_API_KEY_P8` (the .p8 file's text), `ASC_API_KEY_ID` and `ASC_API_ISSUER_ID`, and the repository variable `NOTRUDE_APP_URL` (the hosted https server). Create the app for `com.notrude.training` in App Store Connect once. Then push a tag such as `testflight-1`, or use **Run workflow** once the workflow is on the default branch. Pull requests build without uploading. Server changes reach testers on the next app launch; only native changes need a new build.
+
+The hosted server uses Claude: set `ANTHROPIC_API_KEY` on the server and leave `NOTRUDE_LLM_BASE_URL` unset. The default model is Claude Sonnet 5.5 (`NOTRUDE_CLAUDE_MODEL` overrides it), answering directly at medium effort, with Anthropic's server-side fallback for declined requests. When `NOTRUDE_LLM_BASE_URL` is set, it wins and the local model is used, so development on Ollama is unchanged. Ollama on your Mac can't be reached from a tester's phone. Inside the app, the edge swipe back is on.
+
 ## Data
 
 Profile, plan, logs, chat, and health connections live in **IndexedDB** in the browser (no account required).
 
 ## Accounts and saved training data
 
-Guest mode saves data in this browser. To enable email/password accounts, add these settings to `.env.local` before starting the app.
+Guest mode saves data in this browser. Accounts are stored in Postgres (Supabase in production). To enable them, add these settings to `.env.local` (or the Vercel project) before starting the app.
 
 ```dotenv
 BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=replace-with-your-generated-secret
-# NOTRUDE_DB_PATH=/absolute/path/to/notrude.sqlite
+DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
 ```
+
+Use the Supabase **Transaction pooler** connection string (Connect → Transaction pooler); it suits short serverless requests. Accounts stay off until all three are set.
 
 Generate a secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Keep it out of Git. Open the exact origin in `BETTER_AUTH_URL` in your browser. Use an HTTPS origin on a hosted server.
 
@@ -127,7 +142,7 @@ Use **Sign in or create an account** from Welcome or **More → Your account**. 
 
 On the account page, **Copy device data to account** imports the guest records from that browser into an empty account. The original guest data remains available when signed out. Accounts with existing records reject the import.
 
-SQLite is initialized on first use at `.notrude/notrude.sqlite` by default. For hosting, use a single Node server with persistent disk and keep the database backed up. Email verification and password recovery need an email service and are outside this iteration.
+The account tables are created on first use. Email verification and password recovery need an email service and are outside this iteration.
 
 ## Interface
 

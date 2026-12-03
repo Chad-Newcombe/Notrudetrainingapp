@@ -137,8 +137,8 @@ export async function saveConversation(messages: ChatMessage[]) {
 export async function guestRecords(): Promise<StoredRecord[]> {
   const db = await getDb();
   const tx = db.transaction(["meta", "logs", "chat", "progress", "health", "messages", "coachConversations", "coachRelationships"], "readonly");
-  const [profile, plan, marker, logs, chat, progress, health, messages, conversations, relationships] = await Promise.all([
-    tx.objectStore("meta").get("profile"), tx.objectStore("meta").get("plan"),
+  const [profile, plan, running, marker, logs, chat, progress, health, messages, conversations, relationships] = await Promise.all([
+    tx.objectStore("meta").get("profile"), tx.objectStore("meta").get("plan"), tx.objectStore("meta").get("running"),
     tx.objectStore("meta").get("coach-conversation-migration-v2"),
     tx.objectStore("logs").getAll(), tx.objectStore("chat").getAll(),
     tx.objectStore("progress").getAll(), tx.objectStore("health").getAll(),
@@ -157,6 +157,7 @@ export async function guestRecords(): Promise<StoredRecord[]> {
   ];
   if (profile) records.push({ collection: "meta", key: "profile", value: profile });
   if (plan) records.push({ collection: "meta", key: "plan", value: plan });
+  if (running) records.push({ collection: "meta", key: "running", value: running });
   if (marker) records.push({ collection: "meta", key: "coach-conversation-migration-v2", value: marker });
   return records;
 }

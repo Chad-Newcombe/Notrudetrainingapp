@@ -43,7 +43,7 @@ export function AppearanceControl({
 
   return (
     <section aria-labelledby="appearance-heading">
-      <h2 id="appearance-heading" className="text-base font-semibold text-[var(--app-text)]">Appearance</h2>
+      <h2 id="appearance-heading" className="eyebrow">Appearance</h2>
       <p className="mt-1 text-sm text-[var(--app-muted)]">Use your device setting or choose a mode for Not Rude Training.</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {choices.map((choice) => {
@@ -55,11 +55,7 @@ export function AppearanceControl({
               aria-pressed={selected}
               disabled={saving}
               onClick={() => void choose(choice.value)}
-              className={`min-h-11 rounded-[var(--radius-control)] border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)] disabled:opacity-60 ${
-                selected
-                  ? "border-[var(--app-accent)] bg-[var(--app-accent)] text-[var(--app-on-accent)]"
-                  : "border-[var(--app-line)] bg-[var(--app-raised)] text-[var(--app-text)]"
-              }`}
+              className={`te-key te-key-small justify-center disabled:opacity-60 ${selected ? "te-key-dark te-key-latched" : "te-key-light"}`}
             >
               {choice.label}
             </button>

@@ -9,7 +9,7 @@ export default function CoachHistoryPage() {
   const { profile } = useNotrudeStore();
   if (!profile) return null;
   return (
-    <main className="px-6 pb-8 pt-[max(2rem,env(safe-area-inset-top))]">
+    <main className="px-6 pb-8 pt-4">
       <ArchivedConversation conversationId={conversationId} coachId={profile.coachId} />
     </main>
   );

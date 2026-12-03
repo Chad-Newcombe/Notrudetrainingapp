@@ -1,47 +1,56 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { useAccount } from "@/components/account/AccountProvider";
+import { CoachAvatar } from "@/components/coach/CoachAvatar";
 import { CoachMemoryManager } from "@/components/coach/CoachMemoryManager";
-import { CoachSwitcher } from "@/components/coach/CoachSwitcher";
+import { HealthCheck } from "@/components/health/HealthCheck";
+import { EmailSettings } from "@/components/settings/EmailSettings";
 import { HealthConnections } from "@/components/progress/HealthConnections";
-import { Button } from "@/components/ui/Button";
+import { Tile } from "@/components/te/Tile";
 import { AppearanceControl } from "@/components/theme/AppearanceControl";
+import { getCoach } from "@/lib/coaches/presets";
 import { useNotrudeStore } from "@/lib/hooks/useNotrudeStore";
+import { firstRead } from "@/lib/running/first-read";
+import { getRunning } from "@/lib/store/running";
 
 export default function MorePage() {
   const { profile, reload } = useNotrudeStore();
+  const { user } = useAccount();
+  const coach = getCoach(profile?.coachId);
+  const [lastWeek, setLastWeek] = useState<number>();
+  useEffect(() => { void getRunning().then((r) => { if (r?.runs.length) setLastWeek(firstRead(r.runs).weeklyMiles.at(-1)); }); }, []);
 
   return (
-    <main className="flex flex-col gap-9 px-6 pb-8 pt-[max(2rem,env(safe-area-inset-top))]">
-      <header>
-        <p className="meta-label">More</p>
-        <h1 className="mt-2 text-[2rem] font-bold tracking-[-0.045em] text-[var(--app-text)]">
-          Settings and connections
-        </h1>
-        <p className="mt-2 text-base text-[var(--app-muted)]">
-          Shape how your coach works with you and manage connected services.
-        </p>
+    <main className="flex flex-col gap-8 px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4">
+      <header className="flex flex-col gap-2">
+        <p className="eyebrow">System</p>
+        <h1 className="te-title">Settings</h1>
       </header>
 
-      <section className="flex flex-col gap-3" aria-labelledby="preferences-heading">
-        <h2 id="preferences-heading" className="meta-label">Preferences</h2>
-        <Button href="/quiz" variant="ghost" className="w-full">
-          Update coaching preferences
-        </Button>
-        <Button href="/account" variant="ghost" className="w-full">
-          Your account
-        </Button>
+      <section aria-labelledby="plan-heading" className="flex flex-col gap-2">
+        <h2 id="plan-heading" className="eyebrow">Your training</h2>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Tile href="/progress" label="Last week" value={lastWeek} unit="mi" detail="Pace, heart rate, sleep" />
+          <Tile href="/coach" label="Coach voice" value={coach.name} detail={coach.vibe} lead={<CoachAvatar coachId={coach.id} size="xs" />} />
+          <Tile href="/?start=1" label="Your week" value="Rebuild from my runs" detail="Reads Apple Health and starts a fresh week" className="col-span-2" />
+        </div>
       </section>
+
+      <section aria-labelledby="account-heading" className="flex flex-col gap-2">
+        <h2 id="account-heading" className="eyebrow">Account</h2>
+        <Tile href="/account" label={user ? "Signed in" : "Not signed in"} value={user ? "Your account" : "Sign in"} detail={user ? user.email : "Keep your week and runs on every device"} />
+      </section>
+
+      <EmailSettings />
 
       {profile ? <AppearanceControl profile={profile} onChanged={() => void reload()} /> : null}
 
-      <section className="border-t border-[var(--app-line)] pt-7" aria-labelledby="coach-settings-heading">
-        <h2 id="coach-settings-heading" className="mb-3 text-base font-semibold text-[var(--app-text)]">Coach</h2>
-        {profile ? <CoachSwitcher profile={profile} onChanged={() => void reload()} /> : null}
-      </section>
+      <HealthCheck />
+
+      <HealthConnections />
 
       <CoachMemoryManager />
-
-      <div className="border-t border-[var(--app-line)] pt-7"><HealthConnections /></div>
     </main>
   );
 }

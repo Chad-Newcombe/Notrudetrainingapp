@@ -1,3 +1,4 @@
+import type { RunningRecord } from "@/lib/running/types";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type {
   ComposedMessage,
@@ -15,7 +16,7 @@ import type {
 export interface NotrudeSchema extends DBSchema {
   meta: {
     key: string;
-    value: UserProfile | TrainingPlan | TrainingPlan[] | CoachNotes | true;
+    value: UserProfile | TrainingPlan | TrainingPlan[] | CoachNotes | RunningRecord | true;
   };
   logs: {
     key: string;

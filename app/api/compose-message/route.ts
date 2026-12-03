@@ -1,3 +1,4 @@
+import { aiAccessDenied } from "@/lib/ai/access";
 import { generateText, Output } from "ai";
 import { createId } from "@/lib/ids";
 import { EMPATHY_SYSTEM_RULES } from "@/lib/ai/empathy";
@@ -10,6 +11,8 @@ import type { ComposedMessage, UserProfile } from "@/lib/types";
 type ComposeChannel = "text_style" | "email_outline";
 
 export async function POST(req: Request) {
+  const denied = await aiAccessDenied(req);
+  if (denied) return denied;
   const body = (await req.json()) as {
     profile: UserProfile;
     channel: ComposeChannel;

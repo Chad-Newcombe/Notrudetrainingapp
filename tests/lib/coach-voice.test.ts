@@ -23,8 +23,8 @@ describe("coach voices", () => {
     expect(new Set(voices).size).toBe(6);
     for (const voice of voices) {
       expect(voice).toContain("one useful point");
-      expect(voice).toContain("two short sentences");
-      expect(voice).toContain("No lists");
+      expect(voice).toContain("two or three short sentences");
+      expect(voice).toContain("one useful point at a time");
       expect(voice).toContain("Never open with");
       expect(voice).toContain("I see");
       expect(voice).toContain("That's okay");
@@ -72,7 +72,7 @@ it("defines immutable boundaries and limits relationship adaptation to the selec
     expect(voice).toContain(forbidden[index]);
     expect(voice).toContain("Keep it short");
     expect(voice.indexOf("Immutable core")).toBeLessThan(voice.indexOf("Keep it short"));
-    expect(voice).toContain("only when missing information blocks");
+    expect(voice).toContain("never ask one that hands planning back");
     expect(voice).toContain("Never write the user's presumed reply");
     expect(voice).toContain("do not suggest switching again");
     expect(voice).toMatch(/pain or injury/);
@@ -111,6 +111,31 @@ it("tells every coach to apply a plan change without pushback, and keeps pain fi
     expect(coachReplyReminder(p, "I'd rather run on Friday instead of Tuesday")).toMatch(/Do not push back/);
     expect(coachReplyReminder(p, "How was my week")).not.toMatch(/Do not push back/);
     expect(coachReplyReminder(p, "My knee hurts, move my run to Friday")).not.toMatch(/Do not push back/);
-    expect(coachReplyReminder(p, "hi")).toMatch(/no markdown, asterisks, long dashes/);
+    expect(coachReplyReminder(p, "hi")).toMatch(/no markdown, asterisks, bullets, long dashes/);
   }
+});
+
+it("lets every coach teach exercises and splits at length when asked, and stays short otherwise", () => {
+  for (const coach of COACH_PRESETS) {
+    const p = { ...profile, coachId: coach.id };
+    expect(coachVoiceInstructions(p)).toMatch(/explain or compare splits/);
+    expect(coachReplyReminder(p, "How do I do a Romanian deadlift?")).toMatch(/teach it fully/);
+    expect(coachReplyReminder(p, "What's a push pull legs split?")).toMatch(/teach it fully/);
+    expect(coachReplyReminder(p, "I skipped Tuesday")).toMatch(/two or three short sentences/);
+  }
+});
+
+it("ends explanations without a follow-up question", () => {
+  expect(coachReplyReminder(profile, "How do I know when to add weight?")).toMatch(/end on the advice with no question/);
+  expect(coachReplyReminder(profile, "My squats felt heavy")).not.toMatch(/end on the advice with no question/);
+});
+
+it("reads the user's local date as a Monday-first day and rejects anything else", async () => {
+  const { localDayIndex } = await import("@/lib/dates");
+  expect(localDayIndex("2026-11-25")).toBe(2); // a Wednesday
+  expect(localDayIndex("2026-11-30")).toBe(0); // a Monday
+  expect(localDayIndex("2026-11-29")).toBe(6); // a Sunday
+  expect(localDayIndex("Wednesday")).toBeUndefined();
+  expect(localDayIndex(undefined)).toBeUndefined();
+  expect(coachVoiceInstructions(profile)).toMatch(/Context.today is the user's own day/);
 });

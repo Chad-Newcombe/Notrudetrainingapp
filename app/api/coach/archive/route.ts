@@ -1,3 +1,4 @@
+import { aiAccessDenied } from "@/lib/ai/access";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { coachConversationSchema } from "@/lib/account/records";
@@ -14,6 +15,8 @@ const evidenceRequest = z.object({
 const outputSchema = z.object({ archive: conversationArchiveSchema, memoryDelta: coachMemoryDeltaSchema }).strict();
 
 export async function POST(req: Request) {
+  const denied = await aiAccessDenied(req);
+  if (denied) return denied;
   let conversation: CoachConversation;
   let evidence: string[];
   try {

@@ -37,12 +37,10 @@ export function CoachSwitcher({ profile, onChanged, beforeChange }: Props) {
   }
 
   return (
-    <details className="panel group px-4 py-3">
-      <summary className="min-h-11 cursor-pointer list-none py-2 font-semibold text-[var(--app-text)] focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)]">
-        Change coach
-        <span className="ml-2 text-sm font-normal text-[var(--muted)]">
-          {COACH_PRESETS.find((coach) => coach.id === current.coachId)?.name}
-        </span>
+    <details className="te-card group p-4">
+      <summary className="flex min-h-11 cursor-pointer list-none flex-col gap-1 focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)]">
+        <span className="eyebrow">Change coach</span>
+        <span className="text-[1.25rem] font-bold leading-tight text-[var(--app-text)]">{COACH_PRESETS.find((coach) => coach.id === current.coachId)?.name}</span>
       </summary>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {COACH_PRESETS.map((coach) => {
@@ -51,7 +49,7 @@ export function CoachSwitcher({ profile, onChanged, beforeChange }: Props) {
             <button key={coach.id} type="button" disabled={saving !== null}
               onClick={() => void choose(coach.id)}
               aria-pressed={selected}
-              className={`coach-choice min-h-11 rounded-[var(--radius-control)] p-3 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)] disabled:opacity-60 ${selected ? "border-[var(--app-accent)] bg-[color-mix(in_srgb,var(--app-accent),var(--app-raised)_80%)]" : ""}`}>
+              className={`te-key te-key-light te-key-wide min-h-11 p-3 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--app-focus)] disabled:opacity-60 ${selected ? "border-[var(--app-accent)] bg-[color-mix(in_srgb,var(--app-accent),var(--app-raised)_80%)]" : ""}`}>
               <span className="block font-semibold text-[var(--app-text)]">{coach.name}</span>
               <span className="mt-1 block text-sm text-[var(--app-muted)]">{coach.vibe}</span>
               <span className="mt-1 block text-xs leading-relaxed text-[var(--app-muted)]">{coach.communication}</span>

@@ -27,14 +27,18 @@ export function CoachMemoryManager() {
     } catch { setError("Couldn’t remove that. Try again."); }
   }
 
+  const isEmpty = (m: { learnedPreferences: unknown[]; rejectedPatterns: unknown[]; declinedSwitchSuggestion: boolean }) => !m.learnedPreferences.length && !m.rejectedPatterns.length && !m.declinedSwitchSuggestion;
+
   return (
-    <section className="border-t border-[var(--app-line)] pt-7" aria-labelledby="coach-memory-heading">
-      <h2 id="coach-memory-heading" className="text-base font-semibold text-[var(--app-text)]">What your coaches remember</h2>
+    <section aria-labelledby="coach-memory-heading">
+      <h2 id="coach-memory-heading" className="eyebrow">What your coaches remember</h2>
       <p className="mt-1 text-sm text-[var(--app-muted)]">Each coach keeps its own notes. Removing a note doesn’t change your previous chats.</p>
       {error ? <p role="alert" className="mt-2 text-sm">{error}</p> : null}
-      {!memories ? <p role="status" className="mt-3 text-sm text-[var(--app-muted)]">Loading…</p> : COACH_PRESETS.map((coach) => {
+      {!memories ? <p role="status" className="mt-3 text-sm text-[var(--app-muted)]">Loading…</p> : !memories.some((m) => !isEmpty(m)) ? (
+        <p className="mt-3 text-sm text-[var(--app-muted)]">Nothing yet. As you chat, your coaches note what you like and what to avoid, and it shows here.</p>
+      ) : COACH_PRESETS.filter((coach) => { const m = memories.find((item) => item.coachId === coach.id); return m && !isEmpty(m); }).map((coach) => {
         const memory = memories.find((item) => item.coachId === coach.id);
-        const empty = !memory || (!memory.learnedPreferences.length && !memory.rejectedPatterns.length && !memory.declinedSwitchSuggestion);
+        const empty = !memory || isEmpty(memory);
         const remove = `Remove from ${coach.name}'s memory`;
         return (
           <section key={coach.id} aria-label={`${coach.name}'s memory`} className="mt-5">

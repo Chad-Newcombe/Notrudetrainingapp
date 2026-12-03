@@ -47,9 +47,9 @@ export function ArchivedConversation({ conversationId, coachId }: { conversation
   if (!loaded || loaded.id !== conversationId || loaded.coachId !== coachId) return <p role="status">Loading previous chat…</p>;
   const record = loaded.record;
   if (!record || record.coachId !== coachId || record.status !== "archived") return (
-    <div className="flex flex-col gap-3">
-      <p>This previous chat is unavailable for your selected coach.</p>
-      <Link href="/coach" className="min-h-11 font-semibold underline">Back to Coach</Link>
+    <div className="flex flex-col gap-4">
+      <p className="text-[17px] leading-relaxed text-[var(--app-text)]">{record && record.coachId !== coachId ? "This chat was with a different coach. Switch back to that coach to read it." : "This chat isn't saved on this device."}</p>
+      <Link href="/coach" className="flex min-h-12 items-center justify-center bg-[var(--app-text)] px-5 text-[15px] font-semibold text-[var(--app-canvas)]">Back to Coach</Link>
     </div>
   );
 

@@ -32,7 +32,7 @@ export function StartCoachChat({ coachId, continuedFromId }: {
   return (
     <div>
       <button type="button" disabled={busy} onClick={() => void start()}
-        className="min-h-12 w-full rounded-[var(--radius-control)] bg-[var(--app-accent)] px-5 py-3 text-base font-semibold text-[var(--app-on-accent)] transition-transform active:scale-[.985] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-focus)] disabled:opacity-60">
+        className="te-key te-key-wide justify-center text-center te-key-signal w-full disabled:opacity-60">
         {continuedFromId ? "Continue from here" : "Start a new chat"}
       </button>
       {error ? <p role="alert" className="mt-2 text-sm text-[var(--app-muted)]">{error}</p> : null}

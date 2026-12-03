@@ -1,355 +1,125 @@
 "use client";
 
+import { ChevronLeft } from "lucide-react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/Button";
-import { CoachAvatar } from "@/components/coach/CoachAvatar";
-import { ChoiceCard } from "@/components/ui/ChoiceCard";
-import type { Insight } from "@/lib/coach/insight";
-import { requestInsight, todayIndex } from "@/lib/coach/notes";
-import { applyPlanEdits } from "@/lib/coach/plan-edit";
+import { useEffect, useState } from "react";
+import { RunReceipt } from "@/components/run/RunReceipt";
+import { Seg } from "@/components/te/Display";
+import { Key } from "@/components/te/Key";
 import { getCoach } from "@/lib/coaches/presets";
+import { DAY_LABELS } from "@/lib/dates";
 import { createId } from "@/lib/ids";
 import { onboardingRedirect } from "@/lib/navigation/onboarding";
-import { getPlan, getProfile, listLogs, listPlanHistory, savePlan, saveCoachNote, upsertLog } from "@/lib/store";
-import type { PlanSession, SessionFeeling, TrainingPlan, UserProfile, WorkoutLog } from "@/lib/types";
+import { runForSession } from "@/lib/running/loop";
+import { METERS_PER_MILE, type RunSummary } from "@/lib/running/types";
+import { getPlan, getProfile, listLogs, upsertLog } from "@/lib/store";
+import { getRunning } from "@/lib/store/running";
+import type { PlanSession, TrainingPlan, WorkoutLog } from "@/lib/types";
 
-const FEELINGS: { value: SessionFeeling; title: string; description: string }[] = [
-  { value: "easy", title: "Easy", description: "I had more in me" },
-  { value: "right", title: "About right", description: "Worked, but manageable" },
-  { value: "hard", title: "Hard", description: "That took a lot" },
-  { value: "pain", title: "Pain or discomfort", description: "Something hurt or felt off" },
-];
-
-export default function WorkoutPlayPage() {
+/** One planned run: what it is, what it's for, and the parts of it. Run it or don't; no guilt either way. */
+export default function RunPage() {
+  const { sessionId } = useParams<{ sessionId: string }>();
   const router = useRouter();
-  const params = useParams();
-  const sessionId = params.sessionId as string;
-
-  const [session, setSession] = useState<PlanSession | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [skipAck, setSkipAck] = useState(false);
+  const [state, setState] = useState<{ plan: TrainingPlan; session: PlanSession | null; log?: WorkoutLog; run?: RunSummary; runs: RunSummary[]; coachName: string } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [checkIn, setCheckIn] = useState<"completed" | "partial" | null>(null);
-  const [minutes, setMinutes] = useState("");
-  const [feeling, setFeeling] = useState<SessionFeeling | null>(null);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [plan, setPlan] = useState<TrainingPlan | null>(null);
-  const [reply, setReply] = useState<{ state: "loading" | "ready" | "error"; insight?: Insight; logs?: WorkoutLog[]; plan?: "kept" | "changed" | "error" } | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      const [profile, plan] = await Promise.all([getProfile(), getPlan()]);
+    void (async () => {
+      const [profile, plan, logs, record] = await Promise.all([getProfile(), getPlan(), listLogs(), getRunning()]);
       const dest = onboardingRedirect(profile, plan);
-      if (dest) {
-        router.replace(dest);
-        return;
-      }
-      if (!plan) {
-        setLoading(false);
-        return;
-      }
-      const found = plan.sessions.find((s) => s.id === sessionId) ?? null;
-      if (!cancelled) {
-        setProfile(profile);
-        setPlan(plan);
-        // The home screen's skip and done buttons land here with the matching step already open.
-        const query = new URLSearchParams(window.location.search);
-        if (found && query.has("skip")) setSkipAck(true);
-        if (found && query.has("checkin")) {
-          const planned = found.steps.reduce((sum, step) => sum + (step.durationMin ?? 0), 0);
-          setMinutes(planned > 0 ? String(planned) : "");
-          setCheckIn("completed");
-        }
-        setSession(found);
-        setLoading(false);
-      }
-    }
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
+      if (dest || !plan) return router.replace(dest ?? "/");
+      const session = plan.sessions.find((s) => s.id === sessionId) ?? null;
+      setState({
+        plan, session,
+        log: logs.findLast((log) => log.sessionId === sessionId),
+        run: session && record ? runForSession(plan, session, record.runs) : undefined,
+        runs: record?.runs ?? [], coachName: getCoach(profile?.coachId).name,
+      });
+    })();
   }, [sessionId, router]);
 
-  const steps = session?.steps ?? [];
-  const onLastStep = stepIndex >= steps.length - 1;
-  const currentStep = steps[stepIndex];
+  if (!state) return <main className="min-h-[100dvh] bg-[var(--app-canvas)]" />;
+  const { session, log, run } = state;
+  if (!session) return (
+    <main className="flex min-h-[100dvh] flex-col gap-4 bg-[var(--app-canvas)] px-5 pt-[max(1.5rem,env(safe-area-inset-top))]">
+      <p className="text-[17px] text-[var(--app-text)]">This run isn&apos;t in your week anymore.</p>
+      <Link href="/today" className="font-semibold text-[var(--app-text)] underline underline-offset-4">Back to your week</Link>
+    </main>
+  );
 
-  const progressLabel = useMemo(() => {
-    if (!steps.length) return "";
-    return `Step ${stepIndex + 1} of ${steps.length}`;
-  }, [stepIndex, steps.length]);
+  const [kind, miles] = session.title.split(" · ");
+  const minutes = session.steps.reduce((sum, step) => sum + (step.durationMin ?? 0), 0);
+  const done = log && log.status !== "skipped";
+  const weekFrom = new Date(state.plan.weekStartIso).getTime();
+  const weekMiles = Math.round(state.runs.filter((r) => Date.parse(r.startedAt) >= weekFrom).reduce((sum, r) => sum + r.distanceM / METERS_PER_MILE, 0) * 10) / 10;
+  const weekPlanned = state.plan.sessions.reduce((sum, s) => sum + Number(s.title.match(/([\d.]+) mi/)?.[1] ?? 0), 0);
+  const runNumber = run ? state.runs.filter((r) => r.startedAt <= run.startedAt).length : 0;
+  const drift = run?.hrThirds ? run.hrThirds[2] - run.hrThirds[0] : null;
+  const note = `${session.rationale}${drift == null ? "" : Math.abs(drift) <= 5 ? " Your heart rate held steady start to finish." : drift > 0 ? ` Your heart rate rose ${drift} bpm from the first third to the last.` : ""}`;
 
-  async function saveLog(
-    status: WorkoutLog["status"],
-    after: "/today" | "/coach" = "/today",
-    details: Pick<WorkoutLog, "actualMinutes" | "feeling"> = {},
-  ) {
-    if (!session || saving) return;
+  async function record(status: WorkoutLog["status"]) {
+    if (saving || !session) return;
     setSaving(true);
-    const log: WorkoutLog = {
-      id: createId(),
-      sessionId: session.id,
-      status,
-      completedAt: new Date().toISOString(),
-      ...details,
-    };
-    await upsertLog(log);
-    router.push(after);
-  }
-
-  if (loading) {
-    return (
-      <main className="theme-dark flex min-h-[100dvh] items-center justify-center bg-[var(--app-canvas)] px-6">
-        <p className="text-[var(--app-muted)]">Loading session…</p>
-      </main>
-    );
-  }
-
-  if (!session) {
-    return (
-      <main className="theme-dark flex min-h-[100dvh] flex-col bg-[var(--app-canvas)] px-6 pb-8 pt-[max(2rem,env(safe-area-inset-top))]">
-        <h1 className="text-xl font-semibold text-[var(--app-text)]">
-          Session not found
-        </h1>
-        <p className="mt-3 text-[var(--app-muted)]">
-          It may have been updated in your plan.
-        </p>
-        <Button href="/today" className="mt-6 w-full">
-          Back to Today
-        </Button>
-      </main>
-    );
-  }
-
-  // The log is saved first, so a coach that is slow or offline never loses the check-in.
-  async function saveCheckIn(status: "completed" | "partial", details: Pick<WorkoutLog, "actualMinutes" | "feeling">) {
-    if (!session || !profile || saving) return;
-    setSaving(true);
-    const log: WorkoutLog = { id: createId(), sessionId: session.id, status, completedAt: new Date().toISOString(), ...details };
-    await upsertLog(log);
-    setReply({ state: "loading" });
-    try {
-      const [logs, history] = await Promise.all([listLogs(), listPlanHistory()]);
-      const insight = await requestInsight("checkin", { profile, plan, history, logs }, log.id);
-      await saveCoachNote("checkin", { key: log.id, coachId: profile.coachId ?? "river", text: insight.message, createdAt: log.completedAt });
-      setReply({ state: "ready", insight, logs });
-    } catch {
-      setReply({ state: "error" });
-    }
-  }
-
-  async function acceptProposal() {
-    const edits = reply?.insight?.proposal?.edits;
-    const edited = edits ? applyPlanEdits(plan, edits, reply?.logs ?? [], "", todayIndex()) : null;
-    if (!edited) return setReply((current) => current && { ...current, plan: "error" });
-    await savePlan(edited);
-    setPlan(edited);
-    setReply((current) => current && { ...current, plan: "changed" });
-  }
-
-  if (reply && session) {
-    const coach = getCoach(profile?.coachId);
-    const proposal = reply.insight?.proposal;
-    return (
-      <main className="theme-dark flex min-h-[100dvh] flex-col bg-[var(--app-canvas)] px-6 pb-8 pt-[max(2rem,env(safe-area-inset-top))]">
-        <p className="meta-label">Saved</p>
-        <h1 className="mt-2 text-[2rem] font-bold tracking-[-0.045em] text-[var(--app-text)]">{session.title} logged</h1>
-        <section aria-live="polite" className="mt-8 flex items-start gap-3">
-          <CoachAvatar coachId={coach.id} size="sm" replying={reply.state === "loading"} />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-[var(--app-muted)]">{coach.name}</p>
-            <p className="mt-1 text-lg leading-relaxed text-[var(--app-text)]">
-              {reply.state === "loading" ? `${coach.name} is reading your check-in…`
-                : reply.state === "error" ? `Your check-in is saved. ${coach.name} couldn't reply right now.`
-                  : reply.insight?.message}
-            </p>
-          </div>
-        </section>
-        {proposal ? (
-          <section aria-label="Suggested change" className="mt-6 rounded-[var(--radius-panel)] border border-[var(--app-line)] bg-[var(--app-raised)] p-5">
-            <p className="text-sm font-semibold text-[var(--app-muted)]">Suggested change</p>
-            <p className="mt-1 text-base font-semibold text-[var(--app-text)]">{proposal.summary}</p>
-            {reply.plan === "changed" ? (
-              <p className="mt-4 text-sm font-semibold text-[var(--app-complete)]">Plan updated.</p>
-            ) : reply.plan === "kept" ? (
-              <p className="mt-4 text-sm text-[var(--app-muted)]">Plan kept as it was.</p>
-            ) : (
-              <div className="mt-4 flex gap-3">
-                <Button className="flex-1" onClick={() => void acceptProposal()}>Yes, change it</Button>
-                <Button variant="ghost" className="flex-1" onClick={() => setReply((current) => current && { ...current, plan: "kept" })}>Keep my plan</Button>
-              </div>
-            )}
-            {reply.plan === "error" ? <p className="mt-3 text-sm text-[var(--app-muted)]">That change no longer fits your plan, so nothing was changed.</p> : null}
-          </section>
-        ) : null}
-        <div className="mt-auto flex flex-col gap-3 pt-8">
-          <Button className="w-full" disabled={reply.state === "loading"} onClick={() => router.push("/today")}>Done</Button>
-          <Button href="/coach" variant="ghost" className="w-full">Talk to {coach.name}</Button>
-        </div>
-      </main>
-    );
-  }
-
-  function startCheckIn(status: "completed" | "partial") {
-    const planned = steps.reduce((sum, step) => sum + (step.durationMin ?? 0), 0);
-    setMinutes(planned > 0 ? String(planned) : "");
-    setFeeling(null);
-    setCheckIn(status);
-  }
-
-  if (checkIn) {
-    const value = Number(minutes);
-    const validMinutes = minutes.trim() !== "" && Number.isInteger(value) && value >= 0 && value <= 600;
-    return (
-      <main className="theme-dark flex min-h-[100dvh] flex-col bg-[var(--app-canvas)] px-6 pb-8 pt-[max(2rem,env(safe-area-inset-top))]">
-        <h1 className="text-[2rem] font-bold tracking-[-0.045em] text-[var(--app-text)]">How did it go?</h1>
-        <p className="mt-2 text-[var(--app-muted)]">Your coach uses this to tune the plan.</p>
-        <label htmlFor="actual-minutes" className="mt-8 text-sm font-semibold text-[var(--app-text)]">Minutes you did</label>
-        <input
-          id="actual-minutes"
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={600}
-          value={minutes}
-          onChange={(event) => setMinutes(event.target.value)}
-          className="mt-2 h-12 w-32 rounded-[var(--radius-control)] border border-[var(--app-line)] bg-[var(--app-raised)] px-4 text-lg text-[var(--app-text)] tabular-nums focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-focus)]"
-        />
-        <fieldset className="mt-8 flex flex-col gap-3">
-          <legend className="mb-3 text-sm font-semibold text-[var(--app-text)]">How did it feel?</legend>
-          {FEELINGS.map((option) => (
-            <ChoiceCard
-              key={option.value}
-              title={option.title}
-              description={option.description}
-              selected={feeling === option.value}
-              onSelect={() => setFeeling(option.value)}
-            />
-          ))}
-        </fieldset>
-        <div className="mt-auto flex flex-col gap-3 pt-8">
-          <Button
-            className="w-full"
-            disabled={saving || !validMinutes || !feeling}
-            onClick={() => feeling && void saveCheckIn(checkIn, { actualMinutes: value, feeling })}
-          >
-            Save
-          </Button>
-          <Button variant="ghost" className="w-full" disabled={saving} onClick={() => setCheckIn(null)}>
-            Back
-          </Button>
-        </div>
-      </main>
-    );
-  }
-
-  if (skipAck) {
-    return (
-      <main className="theme-dark flex min-h-[100dvh] flex-col justify-between bg-[var(--app-canvas)] px-6 pb-8 pt-[max(2rem,env(safe-area-inset-top))]">
-        <div className="flex flex-1 flex-col justify-center gap-4">
-          <h1 className="text-[2rem] font-bold tracking-[-0.045em] text-[var(--app-text)]">
-            Okay — we can adjust.
-          </h1>
-          <p className="text-lg text-[var(--app-muted)]">
-            Want a lighter option in Coach?
-          </p>
-        </div>
-        <div className="flex flex-col gap-3">
-          <Button
-            className="w-full"
-            disabled={saving}
-            onClick={() => void saveLog("skipped", "/coach")}
-          >
-            Open Coach
-          </Button>
-          <Button
-            variant="ghost"
-            className="w-full"
-            disabled={saving}
-            onClick={() => void saveLog("skipped")}
-          >
-            Back to Today
-          </Button>
-        </div>
-      </main>
-    );
+    await upsertLog({ id: createId(), sessionId: session.id, status, completedAt: new Date().toISOString(), actualMinutes: status === "completed" ? minutes || undefined : undefined });
+    router.push(status === "completed" ? `/checkin?session=${session.id}` : "/today");
   }
 
   return (
-    <main className="theme-dark flex min-h-[100dvh] flex-col bg-[var(--app-canvas)] px-6 pb-8 pt-[max(2rem,env(safe-area-inset-top))]">
-      <p className="meta-label">{progressLabel}</p>
-      <h1 className="mt-2 text-[2rem] font-bold tracking-[-0.045em] text-[var(--app-text)]">
-        {session.title}
-      </h1>
+    <main className="flex min-h-[100dvh] flex-col gap-5 bg-[var(--te-chassis)] px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] text-[var(--te-label)]">
+      <Key tone="light" href="/today" ariaLabel="Back to your week" legend={<ChevronLeft size={18} aria-hidden />} sub="Week" className="w-[60px]" />
 
-      {currentStep ? (
-        <article className="mt-8 flex flex-1 flex-col rounded-[var(--radius-panel)] border border-[var(--app-line)] bg-[var(--app-raised)] p-5">
-          <h2 className="text-xl font-semibold text-[var(--app-text)]">
-            {currentStep.name}
-          </h2>
-          <p className="mt-3 text-lg leading-relaxed text-[var(--app-muted)]">
-            {currentStep.detail}
-          </p>
-          {currentStep.durationMin != null && (
-            <p className="mt-4 text-sm text-[var(--app-muted)]">
-              About {currentStep.durationMin} min
-            </p>
-          )}
-        </article>
-      ) : (
-        <p className="mt-8 text-[var(--app-muted)]">No steps in this session.</p>
-      )}
+      <header className="flex flex-col gap-3">
+        <div className="te-display flex flex-col gap-3">
+          <div className="flex justify-between gap-3">
+            <span className="te-flag uppercase" data-on>{DAY_LABELS[session.dayIndex]} · {kind}</span>
+            {miles && minutes ? <span className="te-flag" data-on style={{ color: "var(--te-lcd-on)" }}>ABOUT {minutes} MIN</span> : null}
+          </div>
+          <div className="flex items-end justify-end gap-2">
+            <Seg text={String(miles?.replace(/ mi$/, "") ?? minutes)} size={64} />
+            <span className="te-flag pb-1.5" data-on>{miles ? "MI" : "MIN"}</span>
+          </div>
+        </div>
+        <p className="text-[17px] leading-relaxed opacity-80">{session.rationale}</p>
+      </header>
 
-      <div className="mt-8 flex flex-col gap-3">
-        {onLastStep || steps.length === 0 ? (
-          <>
-            <Button
-              className="w-full"
-              disabled={saving}
-              onClick={() => startCheckIn("completed")}
-            >
-              Done
-            </Button>
-            <Button
-              variant="ghost"
-              className="w-full"
-              disabled={saving}
-              onClick={() => startCheckIn("partial")}
-            >
-              Partial
-            </Button>
-            <Button
-              variant="ghost"
-              className="w-full"
-              disabled={saving}
-              onClick={() => setSkipAck(true)}
-            >
-              Skip
-            </Button>
-          </>
+      <section aria-labelledby="parts" className="flex flex-col gap-2">
+        <h2 id="parts" className="te-label opacity-70">{session.steps.length > 1 ? "The run" : "How to run it"}</h2>
+        <ol className="flex flex-col">
+          {session.steps.map((step, i) => (
+            <li key={i} className="te-seam grid grid-cols-[1.75rem_1fr_auto] items-baseline gap-x-3 py-4">
+              <span className="num text-sm font-bold opacity-60">{String(i + 1).padStart(2, "0")}</span>
+              <span className="flex flex-col gap-1">
+                <span className="text-base font-semibold">{step.name}</span>
+                <span className="text-sm leading-snug opacity-75">{step.detail}</span>
+              </span>
+              <span className="num text-sm opacity-70">{step.durationMin ? `${step.durationMin} min` : ""}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {done && run ? (
+        <RunReceipt run={run} kind={kind ?? session.title} number={runNumber} weekMiles={weekMiles} weekPlanned={weekPlanned} note={note} coachName={state.coachName} />
+      ) : done ? (
+        <section className="te-plate flex flex-col gap-1 p-4">
+          <p className="te-label opacity-70">Done</p>
+          <p className="text-base">Logged.</p>
+        </section>
+      ) : log?.status === "skipped" ? (
+        <p className="text-[15px] opacity-75">Skipped. The rest of the week stays as it is.</p>
+      ) : null}
+
+      <div className="mt-auto flex flex-col gap-3">
+        {done ? (
+          <Key wide tone="signal" href={`/checkin?session=${session.id}`} legend="How did it feel?" />
         ) : (
-          <Button
-            className="w-full"
-            onClick={() => setStepIndex((i) => Math.min(i + 1, steps.length - 1))}
-          >
-            Next step
-          </Button>
+          <>
+            <Key wide tone="signal" disabled={saving} onPress={() => void record("completed")} legend="I ran it" sub="Log" />
+            {log?.status !== "skipped" ? <Key wide tone="light" disabled={saving} onPress={() => void record("skipped")} legend="Skip this run" /> : null}
+          </>
         )}
-        {!onLastStep && steps.length > 0 && (
-          <Button
-            variant="ghost"
-            className="w-full"
-            disabled={saving}
-            onClick={() => setSkipAck(true)}
-          >
-            Skip
-          </Button>
-        )}
+        {!done ? <p className="text-center text-[13px] opacity-70">Runs from Apple Health mark themselves done.</p> : null}
       </div>
     </main>
   );

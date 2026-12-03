@@ -20,10 +20,10 @@ export default function PlanPage() {
       <main className="flex min-h-[50dvh] flex-col items-center justify-center gap-4 px-6 text-center">
         <p className="text-lg text-[var(--ink)]">Your week plan isn&apos;t ready yet.</p>
         <p className="max-w-[32ch] text-[var(--muted)]">
-          Finish acknowledgment to generate a week that fits your goal.
+          Connect your runs and we’ll build a week around them.
         </p>
         <Link
-          href="/acknowledgment"
+          href="/"
           className="font-semibold text-[var(--ink-strong)] underline-offset-4 hover:underline"
         >
           Build my first week
@@ -33,7 +33,7 @@ export default function PlanPage() {
   }
 
   return (
-    <main className="px-6 pb-8 pt-[max(2rem,env(safe-area-inset-top))]">
+    <main className="px-6 pb-8 pt-4">
       <WeekPlan plan={plan} logs={logs} />
     </main>
   );

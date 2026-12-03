@@ -116,21 +116,29 @@ html[data-coach="riff"] {
 }
 
 :root {
-  --app-canvas: var(--coach-light-canvas);
-  --app-raised: var(--coach-light-raised);
-  --app-raised-strong: var(--coach-light-raised-strong);
-  --app-text: var(--coach-light-text);
-  --app-muted: var(--coach-light-muted);
-  --app-line: var(--coach-light-line);
-  --app-accent: var(--coach-light-accent);
-  --app-on-accent: var(--coach-light-on-accent);
-  --app-focus: var(--coach-light-accent);
+  /* Chassis greys from the instrument spec, so every screen sits on the same faceplate. */
+  --app-canvas: #d9d7d2;
+  --app-raised: #e8e6e1;
+  --app-raised-strong: #cfccc6;
+  --app-text: #1e1e1f;
+  --app-text-2: #3a3936;
+  --app-muted: #55524d;
+  --app-line: #bdbab4;
+  --app-accent: #e5532d;
+  --app-on-accent: #ffffff;
+  --app-focus: #161514;
+  --app-selected: #d9d1f2;
+  --app-solid: #d3dce4;
+  --app-tag-text: #161514;
+  --coach-mark-bg: #161514;
+  --app-pro: #c8372d;
   --app-complete: #2f7b64;
-  --radius-pill: 999px;
-  --radius-panel: 18px;
-  --radius-control: 10px;
-  --font-body: var(--font-figtree), "Helvetica Neue", sans-serif;
-  --font-display: var(--font-body);
+  --radius-pill: 0px;
+  --radius-panel: 0px;
+  --radius-control: 0px;
+  --font-body: var(--font-inter), "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-body);
+  --font-num: var(--font-space-mono), ui-monospace, Menlo, monospace;
 
   /* Compatibility aliases while the remaining screens move to semantic tokens. */
   --page-bg: var(--app-canvas);
@@ -160,30 +168,40 @@ html[data-coach="riff"] {
 
 html[data-appearance="dark"],
 .theme-dark {
-  --app-canvas: var(--coach-dark-canvas);
-  --app-raised: var(--coach-dark-raised);
-  --app-raised-strong: var(--coach-dark-raised-strong);
-  --app-text: var(--coach-dark-text);
-  --app-muted: var(--coach-dark-muted);
-  --app-line: var(--coach-dark-line);
-  --app-accent: var(--coach-dark-accent);
-  --app-on-accent: var(--coach-dark-on-accent);
-  --app-focus: var(--coach-dark-accent);
+  --app-canvas: #2a2a2c;
+  --app-raised: #333336;
+  --app-raised-strong: #3c3c40;
+  --app-text: #f2f1ed;
+  --app-text-2: #d4d2cd;
+  --app-muted: #a5a39e;
+  --app-line: #1d1d1f;
+  --app-accent: #f0693f;
+  --app-on-accent: #161514;
+  --app-focus: #f2efea;
+  --app-selected: #d9d1f2;
+  --app-solid: #d3dce4;
+  --app-pro: #ff6b5e;
+  --coach-mark-bg: #050505;
   --app-complete: #75c8a8;
 }
 
 @media (prefers-color-scheme: dark) {
   html[data-appearance="system"] {
-    --app-canvas: var(--coach-dark-canvas);
-    --app-raised: var(--coach-dark-raised);
-    --app-raised-strong: var(--coach-dark-raised-strong);
-    --app-text: var(--coach-dark-text);
-    --app-muted: var(--coach-dark-muted);
-    --app-line: var(--coach-dark-line);
-    --app-accent: var(--coach-dark-accent);
-    --app-on-accent: var(--coach-dark-on-accent);
-    --app-focus: var(--coach-dark-accent);
-    --app-complete: #75c8a8;
+    --app-canvas: #2a2a2c;
+  --app-raised: #333336;
+  --app-raised-strong: #3c3c40;
+  --app-text: #f2f1ed;
+  --app-text-2: #d4d2cd;
+  --app-muted: #a5a39e;
+  --app-line: #1d1d1f;
+  --app-accent: #f0693f;
+  --app-on-accent: #161514;
+  --app-focus: #f2efea;
+  --app-selected: #d9d1f2;
+  --app-solid: #d3dce4;
+  --app-pro: #ff6b5e;
+  --coach-mark-bg: #050505;
+  --app-complete: #75c8a8;
   }
 }
 
@@ -203,18 +221,25 @@ input,
 textarea,
 summary { -webkit-tap-highlight-color: transparent; }
 
-.font-display { font-family: var(--font-body); }
+.font-display, h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; }
 
 .app-shell {
   isolation: isolate;
-  max-width: 430px;
+  max-width: 480px;
   min-height: 100dvh;
   margin: 0 auto;
-  border-inline: 1px solid color-mix(in srgb, var(--app-line), transparent 35%);
   background: var(--app-canvas);
 }
+/* The column edge only shows where there is room beside it; on a phone it read as a web page frame. */
+@media (min-width: 481px) { .app-shell { border-inline: 1px solid color-mix(in srgb, var(--app-line), transparent 35%); } }
+/* A native app shows no scroll bars. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
 
-.main-tab-clearance { padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)); }
+/* Screens off the bento home: a round back button where iOS puts it, and room above the home indicator. */
+.main-back { position: absolute; z-index: 40; left: 1rem; top: max(.75rem, env(safe-area-inset-top)); display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px;
+  --bento-glass-bg: color-mix(in srgb, var(--app-raised), transparent 20%); --bento-glass-top: rgba(255,255,255,.12); --bento-glass-line: var(--app-line); --bento-text: var(--app-text); }
+.main-back-clearance { padding-top: calc(max(.75rem, env(safe-area-inset-top)) + 47px); padding-bottom: env(safe-area-inset-bottom); }
 .atmosphere-dark { background: var(--app-canvas); }
 
 .panel {
@@ -326,77 +351,200 @@ summary { -webkit-tap-highlight-color: transparent; }
   a { transition: none !important; }
 }
 
-/* Coach orbs: a lit sphere, a slow inner swirl, a highlight and an outer glow give depth without WebGL. */
-.coach-orb {
-  --orb-speed: 6s;
-  position: relative; display: inline-block; flex-shrink: 0; overflow: hidden; isolation: isolate;
-  width: var(--orb-size); height: var(--orb-size); border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, var(--orb-light) 0, var(--orb) 44%, color-mix(in srgb, var(--orb), #000 68%) 100%);
-  box-shadow:
-    0 0 calc(var(--orb-size) * .3) color-mix(in srgb, var(--orb), transparent 40%),
-    0 calc(var(--orb-size) * .1) calc(var(--orb-size) * .16) color-mix(in srgb, #000, transparent 72%),
-    inset calc(var(--orb-size) * -.07) calc(var(--orb-size) * -.11) calc(var(--orb-size) * .2) color-mix(in srgb, var(--orb), #000 58%),
-    inset 0 0 calc(var(--orb-size) * .1) color-mix(in srgb, var(--orb-light), transparent 45%);
-  animation: orb-breathe var(--orb-speed) ease-in-out infinite;
-}
-.coach-orb::before {
-  content: ""; position: absolute; inset: -25%; mix-blend-mode: screen;
-  background: conic-gradient(from 0deg, transparent 0 10%, color-mix(in srgb, var(--orb-light), transparent 30%) 24%, transparent 42%, color-mix(in srgb, var(--orb), #fff 35%) 62%, transparent 82%);
-  filter: blur(calc(var(--orb-size) * .1));
-  animation: orb-swirl calc(var(--orb-speed) * 2.5) linear infinite;
-}
-.coach-orb::after {
-  content: ""; position: absolute; left: 17%; top: 10%; width: 40%; height: 26%; border-radius: 50%;
-  background: radial-gradient(ellipse, rgb(255 255 255 / .8), transparent 70%); transform: rotate(-28deg);
-}
-.coach-orb[data-coach="river"] { --orb-speed: 8s; }
-.coach-orb[data-coach="jax"] { --orb-speed: 3.5s; }
-.coach-orb[data-coach="sol"] { --orb-speed: 7s; }
-.coach-orb[data-coach="nova"] { --orb-speed: 5s; }
-.coach-orb[data-coach="knox"] { --orb-speed: 2.6s; }
-.coach-orb[data-coach="riff"] { --orb-speed: 4s; }
-.coach-orb[data-replying] { --orb-speed: 1.4s; }
-@keyframes orb-breathe { 50% { transform: scale(1.045); filter: brightness(1.12); } }
-@keyframes orb-swirl { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .coach-orb, .coach-orb::before { animation: none; } }
+/* Coach marks: a flat square with the coach's shape. In dark mode the square lifts off the canvas. */
+.coach-mark { display: inline-block; }
+.coach-mark[data-replying] .coach-mark-shape { animation: coach-mark-think 1.1s ease-in-out infinite; }
+@keyframes coach-mark-think { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .coach-mark-shape { animation: none !important; } }
 
 /* Bento home: dark dot grid lit by the leading coach, swipe pages that tilt away, and a floating orb. */
-.bento-root { position: relative; min-height: 100dvh; overflow: hidden; color: #fff; transition: background-color 600ms cubic-bezier(.32,.72,0,1); }
+/* Dark is the default; the light version swaps these tokens. Coach tones come in from inline vars. */
+.bento-root { --bento-canvas: var(--bento-canvas-dark); --bento-text: #fff; --bento-dot: rgba(255,255,255,.10); --bento-quiet: rgba(255,255,255,.06); --bento-quiet-text: rgba(255,255,255,.72);
+  --bento-glass-bg: rgba(255,255,255,.1); --bento-glass-line: rgba(255,255,255,.07); --bento-glass-top: rgba(255,255,255,.2); --bento-dot-off: rgba(255,255,255,.35);
+  --bento-done-bg: #fff; --bento-done-fg: #07060b; --bento-veil: var(--bento-veil-dark);
+  position: relative; min-height: 100dvh; overflow: hidden; color: var(--bento-text); background-color: var(--bento-canvas); transition: background-color 600ms cubic-bezier(.32,.72,0,1); }
+html[data-appearance="light"] .bento-root { --bento-canvas: var(--bento-canvas-light); --bento-text: var(--bento-ink); --bento-dot: rgba(0,0,0,.09); --bento-quiet: rgba(255,255,255,.62); --bento-quiet-text: var(--bento-ink-soft);
+  --bento-glass-bg: rgba(255,255,255,.58); --bento-glass-line: rgba(0,0,0,.06); --bento-glass-top: rgba(255,255,255,.9); --bento-dot-off: rgba(0,0,0,.2);
+  --bento-done-bg: var(--bento-ink); --bento-done-fg: #fff; --bento-veil: var(--bento-veil-light); --glow: var(--glow-light); --glow-top: var(--glow-top-light); }
+@media (prefers-color-scheme: light) {
+  html[data-appearance="system"] .bento-root { --bento-canvas: var(--bento-canvas-light); --bento-text: var(--bento-ink); --bento-dot: rgba(0,0,0,.09); --bento-quiet: rgba(255,255,255,.62); --bento-quiet-text: var(--bento-ink-soft);
+    --bento-glass-bg: rgba(255,255,255,.58); --bento-glass-line: rgba(0,0,0,.06); --bento-glass-top: rgba(255,255,255,.9); --bento-dot-off: rgba(0,0,0,.2);
+    --bento-done-bg: var(--bento-ink); --bento-done-fg: #fff; --bento-veil: var(--bento-veil-light); --glow: var(--glow-light); --glow-top: var(--glow-top-light); }
+}
 .bento-root::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: radial-gradient(rgba(255,255,255,.10) 1px, transparent 1.4px), radial-gradient(ellipse 120% 60% at 50% 112%, var(--glow), transparent 62%), radial-gradient(ellipse 80% 50% at 10% -10%, var(--glow-top), transparent 60%);
+  background-image: radial-gradient(var(--bento-dot) 1px, transparent 1.4px), radial-gradient(ellipse 120% 60% at 50% 112%, var(--glow), transparent 62%), radial-gradient(ellipse 80% 50% at 10% -10%, var(--glow-top), transparent 60%);
   background-size: 12px 12px, 100% 100%, 100% 100%; }
 .bento-scene { position: relative; transition: transform 620ms cubic-bezier(.32,.72,0,1); }
 .bento-scene[data-open] { transform: scale(1.04); }
-.bento-rail { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; perspective: 1100px; margin-top: 1.1rem; scrollbar-width: none; }
+/* The bento home is a fixed board: no rubber-band pull on the page, and the pages stop at the first and last. */
+html:has(.bento-root) { overscroll-behavior: none; }
+.bento-rail { display: flex; overflow-x: auto; overscroll-behavior: none; scroll-snap-type: x mandatory; perspective: 1100px; margin-top: 1.1rem; scrollbar-width: none; }
 .bento-rail::-webkit-scrollbar { display: none; }
 .bento-page { flex: 0 0 100%; box-sizing: border-box; scroll-snap-align: center; padding: 0 1rem; max-width: 100%; animation: bento-depth linear both; animation-timeline: view(inline); }
 @keyframes bento-depth { 0% { transform: scale(.84) rotateY(22deg); opacity: .3; } 50% { transform: none; opacity: 1; } 100% { transform: scale(.84) rotateY(-22deg); opacity: .3; } }
-.bento-tile { position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: 30px; padding: 1rem; }
-.bento-sheen { position: absolute; inset: 0 0 52% 0; background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0)); pointer-events: none; }
+.bento-tile { position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: 30px; padding: 1rem;
+  transform: translate3d(calc(var(--tx, 0) * -3px), calc(var(--ty, 0) * -3px), 0); }
+/* Motion shimmer: a light band that slides across each tile as the phone (or pointer) tilts. */
+/* border-radius: inherit because iOS WebKit drops the tile's rounded clip for blended layers, leaving square corners. */
+.bento-tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: soft-light;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.55) 48%, rgba(255,255,255,.15) 54%, transparent 70%);
+  background-size: 260% 260%; background-position: calc(50% - var(--tx, 0) * 50%) calc(50% - var(--ty, 0) * 50%); }
+.bento-tile > .bento-fill { transform: translate3d(calc(var(--tx, 0) * 3px), calc(var(--ty, 0) * 3px), 0); }
+.bento-sheen { position: absolute; inset: 0 0 52% 0; border-radius: inherit; background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0)); pointer-events: none; }
 .bento-fill { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; color: inherit; }
-.bento-fill:focus-visible, .bento-day:focus-visible, .bento-orb:focus-visible, .bento-glass-button:focus-visible, .bento-done:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.bento-fill:focus-visible, .bento-day:focus-visible, .bento-orb:focus-visible, .bento-glass-button:focus-visible, .bento-done:focus-visible { outline: 3px solid var(--bento-text); outline-offset: 3px; }
 .bento-hero { position: relative; display: flex; flex: 1; align-items: center; justify-content: center; gap: .25rem; }
 .bento-day { position: relative; display: flex; align-items: center; gap: .6rem; height: 3.9rem; flex: none; border-radius: 22px; padding: 0 1.1rem; }
-.bento-glass, .bento-glass-button { background: rgba(255,255,255,.1); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 0 1px rgba(255,255,255,.07); border-radius: 26px; color: #fff; }
+.bento-glass, .bento-glass-button { background: var(--bento-glass-bg); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); box-shadow: inset 0 1px 0 var(--bento-glass-top), inset 0 0 0 1px var(--bento-glass-line); border-radius: 26px; color: var(--bento-text); }
 .bento-glass-button { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; }
-.bento-done { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: #fff; color: #07060b; box-shadow: inset 0 -4px 10px rgba(0,0,0,.12), 0 12px 28px -10px rgba(255,255,255,.35); }
-.bento-dot { height: 6px; width: 6px; border-radius: 3px; background: rgba(255,255,255,.35); transition: width 260ms cubic-bezier(.32,.72,0,1), background-color 260ms; }
-.bento-dot[data-on] { width: 22px; background: #fff; }
+.bento-done { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--bento-done-bg); color: var(--bento-done-fg); box-shadow: inset 0 -4px 10px rgba(0,0,0,.12), 0 12px 28px -10px rgba(0,0,0,.35); }
+.bento-dot { height: 6px; width: 6px; border-radius: 3px; background: var(--bento-dot-off); transition: width 260ms cubic-bezier(.32,.72,0,1), background-color 260ms; }
+.bento-dot[data-on] { width: 22px; background: var(--bento-text); }
 .bento-controls { position: fixed; inset: auto 0 max(1.75rem, env(safe-area-inset-bottom)) 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; padding: 0 1.9rem; transition: opacity 300ms; }
 .bento-controls[data-open] { opacity: 0; pointer-events: none; }
 .bento-orb { position: fixed; z-index: 50; left: 50%; bottom: max(1.75rem, env(safe-area-inset-bottom)); width: 76px; height: 76px; margin-left: -38px; border-radius: 999px; transition: transform 640ms cubic-bezier(.32,.72,0,1); }
-.bento-orb[data-open] { transform: translateY(calc(-100dvh + 11rem)) scale(1.55); }
+.bento-orb[data-open] { transform: translateY(calc(-100dvh + 11rem + env(safe-area-inset-top))) scale(1.55); } /* clears the Dynamic Island */
+.keyboard-open .bento-orb { transition: none; } /* its open spot is tied to the screen height, which the keyboard changes */
 .bento-orb-core { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 999px; color: #fff; }
 .bento-orb[data-open] .bento-orb-core { animation: bento-float 4.2s ease-in-out infinite; }
 .bento-halo { position: absolute; inset: -18px; border-radius: 999px; filter: blur(4px); animation: bento-halo 4.2s ease-in-out infinite; }
 .bento-plus { transition: opacity 240ms, transform 240ms; }
 .bento-orb[data-open] .bento-plus { opacity: 0; transform: scale(.6); }
 .bento-orb:active .bento-orb-core { transform: scale(.95); }
-.bento-glass-layer { position: fixed; inset: 0; z-index: 40; backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%); opacity: 0; pointer-events: none; transition: opacity 460ms cubic-bezier(.32,.72,0,1); }
+.bento-glass-layer { position: fixed; inset: 0; z-index: 40; background-color: var(--bento-veil); backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%); opacity: 0; pointer-events: none; transition: opacity 460ms cubic-bezier(.32,.72,0,1); }
 .bento-glass-layer[data-open] { opacity: 1; pointer-events: auto; }
 @keyframes bento-float { 50% { transform: translateY(-7px); } }
 @keyframes bento-halo { 50% { opacity: .95; transform: scale(1.14); } 0%, 100% { opacity: .5; } }
 @media (prefers-reduced-motion: reduce) {
   .bento-page, .bento-halo, .bento-orb[data-open] .bento-orb-core { animation: none; }
+  .bento-tile, .bento-tile > .bento-fill { transform: none; }
   .bento-orb, .bento-scene, .bento-glass-layer { transition-duration: 1ms; }
 }
+
+/* Edge swipe back: the page follows the finger, with a shadow on its leading edge. */
+.edge-back[data-dragging] { box-shadow: -18px 0 36px rgba(0,0,0,.28); will-change: transform; }
+
+/* Loading screen in the installed app: the launch image's wordmark, same size and place, in the app's colors.
+   The mark's box is the whole 2732px launch image, sized like iOS fills the screen with it. */
+.boot { display: none; position: fixed; inset: 0; z-index: 1000; background: var(--app-canvas); color: var(--app-text); transition: opacity 320ms cubic-bezier(.32,.72,0,1); }
+html.boot-on .boot { display: block; }
+.boot[data-done] { opacity: 0; pointer-events: none; }
+.boot-mark { position: absolute; left: 50%; top: 50%; width: max(100vh, 100vw); height: max(100vh, 100vw); transform: translate(-50%, -50%); }
+.boot-mark svg { width: 100%; height: 100%; }
+.boot-stop { transform-box: fill-box; transform-origin: center; animation: boot-breathe 1.4s ease-in-out infinite; }
+@keyframes boot-breathe { 50% { transform: scale(.72); opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .boot-stop { animation: none; } }
+
+/* Settings: the bento room (dot grid, coach light from above) with each group on its own raised card. */
+.settings-room { position: relative; isolation: isolate; }
+.settings-room::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(color-mix(in srgb, var(--app-text), transparent 91%) 1px, transparent 1.4px), radial-gradient(ellipse 90% 40% at 50% -6%, color-mix(in srgb, var(--app-accent), transparent 70%), transparent 70%);
+  background-size: 12px 12px, 100% 100%; }
+.settings-room > section, .settings-room > div { border: 1px solid var(--app-line); border-radius: 26px; padding: 1.25rem;
+  background: color-mix(in srgb, var(--app-raised), transparent 8%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px -24px rgba(0,0,0,.65); }
+
+/* Reframe style (Jesse's onboarding design): square corners, flat white cards, no shadows or glass.
+   The coach orb is the one rounded, lit thing left: it is the coach's mark. */
+.panel, .floating-tabs, .settings-room > section, .settings-room > div, .bento-done, .edge-back[data-dragging] { box-shadow: none; }
+.floating-tabs, .bento-glass-layer, .bento-glass, .bento-glass-button { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.floating-tabs, .floating-tab, .settings-room > section, .settings-room > div, .bento-tile, .bento-day, .bento-glass, .bento-glass-button, .bento-done, .main-back { border-radius: 0; }
+.settings-room > section, .settings-room > div { background: var(--app-raised); }
+.settings-room::before, .bento-root::before, .bento-sheen, .bento-tile::after, .coach-stage::after { display: none; }
+.coach-choice[aria-pressed="true"] { border-color: var(--app-text); background: var(--app-selected); color: #161514; }
+.floating-tab[aria-current="page"] { color: var(--app-canvas); background: var(--app-text); }
+.coach-stage-label { color: var(--app-muted); text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; }
+.meta-label { text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; font-weight: 600; }
+.bento-root, html[data-appearance="light"] .bento-root { --bento-canvas: var(--app-canvas); --bento-text: var(--app-text); --bento-quiet-text: var(--app-muted);
+  --bento-glass-bg: var(--app-raised); --bento-glass-line: var(--app-line); --bento-glass-top: transparent; --bento-dot-off: var(--app-line);
+  --bento-done-bg: var(--app-text); --bento-done-fg: var(--app-canvas); --bento-veil: color-mix(in srgb, var(--app-canvas), transparent 4%); }
+@media (prefers-color-scheme: light) { html[data-appearance="system"] .bento-root { --bento-canvas: var(--app-canvas); --bento-text: var(--app-text); --bento-glass-bg: var(--app-raised); --bento-glass-line: var(--app-line); --bento-glass-top: transparent; --bento-done-bg: var(--app-text); --bento-done-fg: var(--app-canvas); --bento-veil: color-mix(in srgb, var(--app-canvas), transparent 4%); } }
+.bento-page { animation: none; }
+.tag { display: inline-block; padding: .1rem .4rem; font-size: .7rem; font-weight: 600; color: var(--app-tag-text, #161514); background: var(--app-solid); }
+.tag-early { background: var(--app-selected); }
+.pro-outline { outline: 1.5px solid var(--app-pro); outline-offset: -1.5px; }
+.coach-companion-scene { background: var(--app-raised-strong); }
+.coach-choice[aria-pressed="true"] * { color: #161514; } /* lavender stays light in dark mode, so its text stays dark */
+/* Small uppercase labels, also when they are headings (the h1-h3 rule above would give them the display face). */
+.eyebrow { font-family: var(--te-font-label); font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--app-muted); }
+/* Data reads like an instrument: distances, paces and counts in mono. */
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+/* Run receipt: a torn bottom edge, dashed rules and dot leaders. */
+.receipt { -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 8px repeat-x; mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 8px repeat-x; }
+.receipt-rule { border: 0; border-top: 1.5px dashed var(--app-line); }
+.receipt-dots { flex: 1; border-bottom: 1.5px dotted var(--app-line); transform: translateY(-3px); }
+
+/* ── Instrument faceplate (TE-style spec). Light = grey chassis; dark = black edition, same orange. ── */
+:root {
+  --te-chassis: #d9d7d2; --te-chassis-light: #e8e6e1; --te-chassis-shade: #bdbab4;
+  --te-key-light: #e4e2dd; --te-key-dark: #1e1e1f;
+  --te-signal: #ff5a1f; --te-signal-deep: #d8430f;
+  --te-ink: #2b2b2b; --te-ink-reverse: #f2f1ed;
+  --te-lcd-bg: #0d0d0e; --te-lcd-on: #ffffff; --te-lcd-amber: #ff7a2e; --te-lcd-ghost: #1c1c1e;
+  --te-led-red: #ff3b30;
+  --te-label: var(--te-ink); --te-highlight: rgba(255,255,255,.5);
+  --te-font-label: var(--font-jost), var(--font-display);
+}
+html[data-appearance="dark"] {
+  --te-chassis: #2a2a2c; --te-chassis-light: #333336; --te-chassis-shade: #1d1d1f;
+  --te-label: var(--te-ink-reverse); --te-highlight: rgba(255,255,255,.12);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-appearance="system"] {
+    --te-chassis: #2a2a2c; --te-chassis-light: #333336; --te-chassis-shade: #1d1d1f;
+    --te-label: var(--te-ink-reverse); --te-highlight: rgba(255,255,255,.12);
+  }
+}
+.te-label { font-family: var(--te-font-label); font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--te-label); }
+
+/* Key: light from top-left. The cap sits on a darker skirt (its side wall); pressing sinks the cap 3px onto it. */
+.te-key { --skirt: rgba(0,0,0,.55); position: relative; display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 1; padding: 8px; border-radius: 4px; text-align: left;
+  font-family: var(--te-font-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  box-shadow: inset 0 1px 0 var(--te-highlight), inset 0 -2px 0 rgba(0,0,0,.22), 0 3px 0 var(--skirt), 1px 4px 4px rgba(0,0,0,.28), 0 8px 12px rgba(0,0,0,.1);
+  transition: transform 90ms cubic-bezier(.3,1.6,.5,1), box-shadow 90ms ease-out; touch-action: manipulation; user-select: none; -webkit-user-select: none; margin-bottom: 3px; }
+.te-key[data-pressed] { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--te-highlight), inset 0 -1px 0 rgba(0,0,0,.2), 0 0 0 var(--skirt), 0 1px 1px rgba(0,0,0,.3); transition-duration: 40ms; transition-timing-function: ease-in; }
+.te-key-dark { color: var(--te-ink-reverse); background: radial-gradient(120% 90% at 50% 30%, #2e2e30, var(--te-key-dark) 70%), var(--te-key-dark); --te-highlight: rgba(255,255,255,.16); --skirt: #000; }
+.te-key-light { color: var(--te-ink); background: radial-gradient(120% 90% at 50% 30%, #f3f1ec, var(--te-key-light) 70%), var(--te-key-light); --skirt: #a7a49e; }
+.te-key-signal { color: #1a0a03; background: radial-gradient(120% 90% at 50% 30%, #ff7340, var(--te-signal) 70%), var(--te-signal); --te-highlight: rgba(255,255,255,.45); --skirt: var(--te-signal-deep); }
+.te-key-wide { aspect-ratio: auto; min-height: 52px; flex-direction: row; align-items: center; gap: 10px; padding: 10px 14px; }
+.te-key:focus-visible { outline: 2px solid var(--te-signal); outline-offset: 2px; }
+.te-key-sub { padding: 1px 4px; border-radius: 2px; font-size: 9px; background: color-mix(in srgb, currentColor 14%, transparent); }
+.te-key:not(.te-key-wide):not(.te-key-small) .te-key-sub { align-self: stretch; }
+/* Raised label plate and panel seam: flat metal, no depth. */
+.te-plate { border-radius: 20px; background: var(--te-chassis-light); box-shadow: 0 1px 0 var(--te-highlight), inset 0 -1px 0 var(--te-chassis-shade); color: var(--te-label); }
+.te-seam { border-bottom: 1px solid var(--te-chassis-shade); box-shadow: 0 1px 0 var(--te-highlight); }
+.te-screw { position: absolute; width: 10px; height: 10px; border-radius: 999px; background: var(--te-chassis-shade); box-shadow: inset 1px 1px 1px rgba(0,0,0,.25); }
+
+/* Display: recessed black glass, inner shadow at the bezel, one faint diagonal reflection. */
+.te-display { position: relative; overflow: hidden; border-radius: 6px; padding: 12px 14px; background: var(--te-lcd-bg);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.04), 0 1px 0 var(--te-highlight); }
+.te-display::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.05) 44%, transparent 52%); }
+.te-seg { position: relative; display: inline-block; line-height: 1; white-space: pre; }
+.te-seg-ghost { color: var(--te-lcd-ghost); }
+.te-seg-lit { position: absolute; inset: 0; }
+.te-flag { font-family: var(--te-font-label); font-size: 9px; font-weight: 500; letter-spacing: .08em; color: var(--te-lcd-ghost); }
+.te-flag[data-on] { color: var(--te-lcd-amber); }
+.te-blink { animation: te-blink 400ms steps(1) 3; }
+@keyframes te-blink { 50% { opacity: 0; } }
+/* LCD bar graphs read as stacked segments, not solid blocks. */
+.te-bar { -webkit-mask: repeating-linear-gradient(to top, #000 0 4px, transparent 4px 5px); mask: repeating-linear-gradient(to top, #000 0 4px, transparent 4px 5px); }
+.te-bar-h { -webkit-mask: repeating-linear-gradient(to right, #000 0 5px, transparent 5px 6px); mask: repeating-linear-gradient(to right, #000 0 5px, transparent 5px 6px); }
+:root { --te-blue: #4a8fe7; --te-pink: #e8417a; --te-pop: #3d7fe0; --te-pop-top: #5b97ee; --te-pop-skirt: #2a5fae; --te-pop-ink: #f2f1ed; }
+html[data-appearance="dark"] { --te-pop: var(--te-signal); --te-pop-top: #ff7340; --te-pop-skirt: var(--te-signal-deep); --te-pop-ink: #1a0a03; }
+@media (prefers-color-scheme: dark) { html[data-appearance="system"] { --te-pop: var(--te-signal); --te-pop-top: #ff7340; --te-pop-skirt: var(--te-signal-deep); --te-pop-ink: #1a0a03; } }
+/* The system key: a pop of color on either chassis, blue on grey, orange on black. */
+.te-key-pop { color: var(--te-pop-ink); background: radial-gradient(120% 90% at 50% 30%, var(--te-pop-top), var(--te-pop) 70%), var(--te-pop); --te-highlight: rgba(255,255,255,.4); --skirt: var(--te-pop-skirt); }
+.te-key-small { aspect-ratio: auto; min-height: 40px; flex-direction: row; align-items: center; gap: 6px; padding: 8px 10px; }
+/* Faceplate pieces for the rest of the app: plates for grouped content, recessed wells for inputs, a thin wordmark-style title. */
+.te-card { border-radius: 14px; background: var(--app-raised); box-shadow: 0 1px 0 var(--te-highlight), inset 0 -1px 0 var(--te-chassis-shade); overflow: hidden; }
+.te-well { border-radius: 4px; border: 1px solid var(--app-line); background: color-mix(in srgb, var(--app-canvas), #000 5%); box-shadow: inset 0 1px 3px rgba(0,0,0,.2); }
+.te-title { font-family: var(--font-jost), var(--font-display); font-weight: 300; font-size: 34px; line-height: 1.05; letter-spacing: 0; color: var(--app-text); }
+.te-key:active { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--te-highlight), inset 0 -1px 0 rgba(0,0,0,.2), 0 0 0 var(--skirt), 0 1px 1px rgba(0,0,0,.3); transition-duration: 40ms; }
+/* The floating back button becomes a small light key. */
+.main-back { border-radius: 4px !important; color: var(--te-ink) !important; background: radial-gradient(120% 90% at 50% 30%, #f3f1ec, var(--te-key-light) 70%) !important; border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.18), 0 3px 0 #a7a49e, 1px 4px 4px rgba(0,0,0,.25) !important; transition: transform 90ms cubic-bezier(.3,1.6,.5,1); }
+.main-back:active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 #a7a49e !important; }
+/* A latched key stays down while its option is on, like a radio button on a mixer. */
+.te-key-latched { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--te-highlight), inset 0 2px 4px rgba(0,0,0,.35), 0 0 0 var(--skirt); }
+/* Older panels join the faceplate: rounded plates, a highlight on top, a seam below, no outline. */
+.panel, .coach-stage, .coach-companion { border: 0 !important; border-radius: 14px !important; box-shadow: 0 1px 0 var(--te-highlight), inset 0 -1px 0 var(--te-chassis-shade) !important; }
