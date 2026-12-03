@@ -114,33 +114,25 @@ export async function POST(req: Request) {
     );
   }
 
-  const { planChange, edits } = await planRequest(model, userText, body.plan, goalOf(body), today, req.signal);
+  const started = Date.now();
+  const { planChange, edits } = await planRequest(getModel("fast") ?? model, userText, body.plan, goalOf(body), today, req.signal);
+  const checkedMs = Date.now() - started;
   // The edit is applied before the reply so the coach confirms what was actually saved.
   const applied = planChange ? apply(edits) ?? apply(parsePlanEdits(userText)) : null;
   const plan = applied?.edited ?? body.plan;
-  const reply = {
+
+  // Explanations (form, splits, why) need room; everyday replies stay short.
+  return streamText({
     model,
     ...localGenerationOptions(req.signal),
     system: buildCoachSystem({ ...body, plan }, planChange, applied?.saved),
     messages: await convertToModelMessages(body.messages.slice(-16)),
-  };
-
-  if (applied) {
-    // The coach writes the whole reply around the saved change; code checks it names no number or day the change doesn't.
-    const confirmation = applied.saved.join(" ");
-    const said = await generateText({ ...reply, maxOutputTokens: 220 }).then((result) => result.text.trim(), () => "");
-    const facts = confirmation.toLowerCase();
-    const numbers = said.match(/\d+(?:[.:]\d+)?/g) ?? [];
-    const days = said.toLowerCase().match(/\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b/g) ?? [];
-    const safe = said.includes(" ") && numbers.every((n) => facts.includes(n)) && days.every((d) => facts.includes(d))
-      && !/^(?:nice|great|good call|love|agreed|sure)\b/i.test(said);
-    return Response.json({ text: safe ? said : confirmation }, { headers: header(applied) });
-  }
-
-  // Explanations (form, splits, why) need room; everyday replies stay short.
-  return streamText({ ...reply, maxOutputTokens: asksForDetail(userText) ? 450 : 220 }).toUIMessageStreamResponse({
+    maxOutputTokens: asksForDetail(userText) ? 450 : 260,
+    // One line per message so slow or odd replies can be traced in the runtime logs (no message text).
+    onFinish: ({ text, usage }) => console.log(JSON.stringify({ coach: body.profile.coachId, planChange, edits: applied?.edits.length ?? 0, checkMs: checkedMs, totalMs: Date.now() - started, words: text.split(/\s+/).filter(Boolean).length, outputTokens: usage.outputTokens })),
+  }).toUIMessageStreamResponse({
     sendReasoning: false,
-    headers: planChange ? header(null) : undefined,
+    headers: planChange ? header(applied) : undefined,
     onError: (error) => { console.error("coach reply failed", error); return "Your coach can’t reply right now. Try again in a few minutes."; },
   });
 }

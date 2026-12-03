@@ -45,8 +45,8 @@ describe("coach voices", () => {
     expect(explicit).toBeGreaterThan(-1);
     expect(preferences).toBeGreaterThan(explicit);
     expect(personality).toBeGreaterThan(preferences);
-    expect(voice).toContain("one concise pushback");
-    expect(voice).toContain("adapt to the user's decision");
+    expect(voice).toContain("say so once in one sentence and name the better option");
+    expect(voice).toContain("adapt to their decision");
   });
 
   it("keeps offline replies short and different for each coach", () => {

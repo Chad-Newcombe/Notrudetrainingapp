@@ -4,6 +4,8 @@ import { defaultSettingsMiddleware, wrapLanguageModel, type SystemModelMessage }
 
 const DEFAULT_LOCAL_MODEL = "qwen3:4b-instruct-2507-q4_K_M";
 const DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5";
+// Classifying a message as a plan edit is a small structured job; Haiku answers it in a fraction of Sonnet's time.
+const FAST_CLAUDE_MODEL = "claude-haiku-5-5";
 
 /**
  * The coach model, chosen from server settings:
@@ -11,7 +13,7 @@ const DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5";
  * - otherwise ANTHROPIC_API_KEY set: Claude, for the hosted app and TestFlight.
  * - neither: null, and every route falls back to its fixture replies.
  */
-export function getModel() {
+export function getModel(speed: "chat" | "fast" = "chat") {
   const baseURL = process.env.NOTRUDE_LLM_BASE_URL?.trim();
   if (baseURL) {
     const provider = createOpenAICompatible({
@@ -24,6 +26,13 @@ export function getModel() {
   }
 
   if (!process.env.ANTHROPIC_API_KEY?.trim()) return null;
+  if (speed === "fast") {
+    return wrapLanguageModel({
+      model: createAnthropic()(FAST_CLAUDE_MODEL),
+      // Haiku 5.5 allows thinking off at low effort; it has no server-side refusal fallback.
+      middleware: defaultSettingsMiddleware({ settings: { providerOptions: { anthropic: { thinking: { type: "disabled" }, effort: "low" } } } }),
+    });
+  }
   return wrapLanguageModel({
     model: createAnthropic()(process.env.NOTRUDE_CLAUDE_MODEL?.trim() || DEFAULT_CLAUDE_MODEL),
     middleware: defaultSettingsMiddleware({
