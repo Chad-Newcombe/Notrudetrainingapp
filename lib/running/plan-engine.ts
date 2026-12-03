@@ -12,13 +12,19 @@ const GOAL_TEXT: Record<RunningGoal, string> = {
 };
 export const goalText = (goal: RunningGoal) => GOAL_TEXT[goal];
 
-type Kind = "easy" | "long" | "tempo";
+export type RunKind = "easy" | "long" | "tempo";
+type Kind = RunKind;
 const PURPOSE: Record<Kind, string> = {
   easy: "Builds your base without adding fatigue.",
   long: "Your longest run of the week. Teaches your body to keep going.",
   tempo: "Comfortably hard. Raises the pace you can hold.",
 };
 const TITLE: Record<Kind, string> = { easy: "Easy run", long: "Long run", tempo: "Tempo run" };
+/** The kind and miles of a run session, read from its title ("Easy run · 3 mi"); null for anything that isn't a run. */
+export function runOf(session: Pick<PlanSession, "title">): { kind: RunKind; miles: number } | null {
+  const m = session.title.match(/^(Easy|Long|Tempo) run · ([\d.]+) mi$/);
+  return m ? { kind: m[1]!.toLowerCase() as RunKind, miles: Number(m[2]) } : null;
+}
 const round = (miles: number) => Math.max(1, Math.round(miles * 2) / 2);
 const milesText = (miles: number) => `${miles} ${miles === 1 ? "mile" : "miles"}`;
 
@@ -62,23 +68,26 @@ export function buildRunningWeek(allRuns: RunSummary[], goal: RunningGoal, now =
   const easyCount = count - 1 - (tempoDay === undefined ? 0 : 1);
   // An easy run is never longer than three quarters of the long run; any leftover just makes a smaller week.
   const easyMiles = easyCount ? Math.min(longMiles * 0.75, (total - longMiles - tempoMiles) / easyCount) : 0;
-  const easy = read.easyPace;
-  const paceText = (kind: Kind) => !easy ? (kind === "tempo" ? "comfortably hard, a few words at a time" : "easy enough to talk")
-    : kind === "tempo" ? `about ${formatPace(Math.max(300, easy[0] - 60))} per mile, comfortably hard` : `${formatPace(easy[0])} to ${formatPace(easy[1])} per mile, easy enough to talk`;
-
   const sessions: PlanSession[] = chosen.map((dayIndex) => {
     const kind: Kind = dayIndex === longDay ? "long" : dayIndex === tempoDay ? "tempo" : "easy";
-    const miles = round(kind === "long" ? longMiles : kind === "tempo" ? tempoMiles : easyMiles);
-    const minutes = Math.round((miles * (easy ? (easy[0] + easy[1]) / 2 : 660)) / 60);
-    const steps = kind === "tempo"
-      ? [
-          { name: "Easy warm-up", detail: "1 mile easy", durationMin: 11 },
-          { name: "Tempo", detail: `${milesText(round(miles - 2))} at ${paceText("tempo")}`, durationMin: Math.max(8, minutes - 22) },
-          { name: "Easy cool-down", detail: "1 mile easy", durationMin: 11 },
-        ]
-      : [{ name: TITLE[kind], detail: `${milesText(miles)} at ${paceText(kind)}`, durationMin: minutes }];
-    return { id: createId(), dayIndex, title: `${TITLE[kind]} · ${miles} mi`, rationale: PURPOSE[kind], steps, intensity: kind === "tempo" ? "hard" : kind === "long" ? "moderate" : "easy" };
+    return runSession(kind, kind === "long" ? longMiles : kind === "tempo" ? tempoMiles : easyMiles, dayIndex, read.easyPace);
   });
 
   return { id: createId(), weekStartIso: weekStartIso(now), sessions, generatedFromGoal: goalText(goal) };
+}
+
+/** One run: the title carries kind and miles (the week reads miles from it), the steps carry the pace. */
+export function runSession(kind: RunKind, rawMiles: number, dayIndex: number, easy?: [number, number], id = createId()): PlanSession {
+  const miles = round(rawMiles);
+  const paceText = (k: Kind) => !easy ? (k === "tempo" ? "comfortably hard, a few words at a time" : "easy enough to talk")
+    : k === "tempo" ? `about ${formatPace(Math.max(300, easy[0] - 60))} per mile, comfortably hard` : `${formatPace(easy[0])} to ${formatPace(easy[1])} per mile, easy enough to talk`;
+  const minutes = Math.round((miles * (easy ? (easy[0] + easy[1]) / 2 : 660)) / 60);
+  const steps = kind === "tempo"
+    ? [
+        { name: "Easy warm-up", detail: "1 mile easy", durationMin: 11 },
+        { name: "Tempo", detail: `${milesText(round(miles - 2))} at ${paceText("tempo")}`, durationMin: Math.max(8, minutes - 22) },
+        { name: "Easy cool-down", detail: "1 mile easy", durationMin: 11 },
+      ]
+    : [{ name: TITLE[kind], detail: `${milesText(miles)} at ${paceText(kind)}`, durationMin: minutes }];
+  return { id, dayIndex, title: `${TITLE[kind]} · ${miles} mi`, rationale: PURPOSE[kind], steps, intensity: kind === "tempo" ? "hard" : kind === "long" ? "moderate" : "easy" };
 }
