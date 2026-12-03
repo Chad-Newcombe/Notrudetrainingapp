@@ -15,6 +15,8 @@ import { fixtureCoachReply } from "@/lib/ai/fixtures";
 import { cachedSystem, getModel, localGenerationOptions } from "@/lib/ai/model";
 import { getCoach } from "@/lib/coaches/presets";
 import { asksForDetail, coachReplyReminder, coachVoiceInstructions } from "@/lib/coaches/voice";
+import type { RunContext } from "@/lib/running/loop";
+import { goalText } from "@/lib/running/plan-engine";
 import type { CoachRelationship, TrainingPlan, UserProfile, WorkoutLog } from "@/lib/types";
 
 type CoachRequestBody = {
@@ -27,7 +29,25 @@ type CoachRequestBody = {
   continuationSummary?: string;
   /** The user's local date, YYYY-MM-DD. */
   today?: string;
+  /** Their running from Apple Health, summarized on the phone. */
+  running?: RunContext;
 };
+
+const GOALS = ["race", "consistency", "comeback", "none"] as const;
+const num = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? v : undefined);
+// The phone sends this, so only well-formed numbers get through to the model and the edit.
+function cleanRunning(raw: unknown): RunContext {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const pace = Array.isArray(r.easyPace) && r.easyPace.length === 2 && r.easyPace.every((v) => num(v, 1800) !== undefined) ? r.easyPace as [number, number] : undefined;
+  return {
+    goal: GOALS.find((g) => g === r.goal),
+    easyPace: pace,
+    usualMiles: num(r.usualMiles, 300),
+    weeks: Array.isArray(r.weeks) ? r.weeks.slice(-8).map((v) => num(v, 300) ?? 0) : undefined,
+  };
+}
+// The running goal wins over any goal left from the old app.
+const goalOf = (body: CoachRequestBody) => (body.running?.goal ? goalText(body.running.goal) : body.profile.goalText ?? "");
 
 // People phrase plan changes too freely for a pattern match, so the model decides and names the exact edit.
 async function planRequest(model: NonNullable<ReturnType<typeof getModel>>, text: string, plan: TrainingPlan | null | undefined, goal: string, today: number | undefined, signal: AbortSignal): Promise<{ planChange: boolean; edits: PlanEdit[] }> {
@@ -53,7 +73,13 @@ function buildCoachSystem(body: CoachRequestBody, planChange: boolean, saved?: s
     "Use the approved intakeBrief to tailor suggestions, support after disruptions, and how you recognize progress. Use only the relevant notes and turn them into actions or questions. Do not recite the notes or infer missing preferences.",
     "Context (JSON):",
     JSON.stringify({
-      profile: body.profile,
+      profile: { ...body.profile, goalText: goalOf(body) },
+      running: body.running ? {
+        goal: goalOf(body),
+        milesPerWeekOldestFirst: body.running.weeks,
+        usualWeekMiles: body.running.usualMiles,
+        easyPacePerMile: body.running.easyPace ? body.running.easyPace.map((sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`).join(" to ") : undefined,
+      } : null,
       plan: body.plan ?? null,
       logs: body.logs?.slice(-7) ?? [],
       today: localDayIndex(body.today) === undefined ? null : `${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][localDayIndex(body.today)!]} ${body.today}`,
@@ -67,13 +93,14 @@ export async function POST(req: Request) {
   const denied = await aiAccessDenied(req);
   if (denied) return denied;
   const body = (await req.json()) as CoachRequestBody;
+  body.running = cleanRunning(body.running);
 
   const userText = lastUserText(body.messages);
   const today = localDayIndex(body.today);
   const notes: string[] = [];
   const apply = (edits: PlanEdit[]) => {
     notes.length = 0;
-    const edited = applyPlanEdits(body.plan, edits, body.logs, userText, today, notes);
+    const edited = applyPlanEdits(body.plan, edits, body.logs, userText, today, notes, body.running);
     return edited ? { edits, edited, saved: summarizePlanEdits(body.plan ?? null, edited, edits, notes) } : null;
   };
   const header = (applied: ReturnType<typeof apply>) => ({ "X-Notrude-Plan-Change": applied ? encodeURIComponent(JSON.stringify(applied.edits)) : "1" });
@@ -87,7 +114,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const { planChange, edits } = await planRequest(model, userText, body.plan, body.profile.goalText ?? "", today, req.signal);
+  const { planChange, edits } = await planRequest(model, userText, body.plan, goalOf(body), today, req.signal);
   // The edit is applied before the reply so the coach confirms what was actually saved.
   const applied = planChange ? apply(edits) ?? apply(parsePlanEdits(userText)) : null;
   const plan = applied?.edited ?? body.plan;
@@ -99,26 +126,15 @@ export async function POST(req: Request) {
   };
 
   if (applied) {
-    // Code writes the confirmation so the facts are exact; the coach adds one line of coaching on top of it.
+    // The coach writes the whole reply around the saved change; code checks it names no number or day the change doesn't.
     const confirmation = applied.saved.join(" ");
-    const coach = getCoach(body.profile.coachId);
-    const voice = await generateText({
-      model, ...localGenerationOptions(req.signal, 20_000), maxOutputTokens: 80,
-      system: `You are ${coach.name}, a training coach. ${coach.voice}`,
-      prompt: [
-        `The user's goal: ${(body.profile.goalText ?? "").slice(0, 200)}`,
-        `They asked: ${userText.slice(0, 300)}`,
-        `The app already made this change and showed them: ${confirmation}`,
-        `Write one sentence of at most ${coach.id === "knox" ? 12 : 22} words in your own voice that coaches them on this change: the training reason it works, or what to focus on in that session.`,
-        "Do not open with praise or agreement such as Nice, Great, Good call, Love, Agreed, or Sure. Do not repeat the confirmation, do not ask a question, and do not add any day, time, or exercise that is not in the confirmation. Plain text only.",
-      ].join("\n"),
-    }).then((result) => result.text, () => "");
-    const line = voice.trim().split(/(?<=[.!?])\s+/)[0] ?? "";
-    const days = line.toLowerCase().match(/\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b/g) ?? [];
-    const safe = line.includes(" ") && !/^(?:nice|great|good call|love|agreed|sure)\b/i.test(line)
-      && days.every((day) => confirmation.toLowerCase().includes(day))
-      && !confirmation.toLowerCase().includes(line.toLowerCase().slice(0, 20));
-    return Response.json({ text: safe ? `${confirmation}\n${line}` : confirmation }, { headers: header(applied) });
+    const said = await generateText({ ...reply, maxOutputTokens: 220 }).then((result) => result.text.trim(), () => "");
+    const facts = confirmation.toLowerCase();
+    const numbers = said.match(/\d+(?:[.:]\d+)?/g) ?? [];
+    const days = said.toLowerCase().match(/\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b/g) ?? [];
+    const safe = said.includes(" ") && numbers.every((n) => facts.includes(n)) && days.every((d) => facts.includes(d))
+      && !/^(?:nice|great|good call|love|agreed|sure)\b/i.test(said);
+    return Response.json({ text: safe ? said : confirmation }, { headers: header(applied) });
   }
 
   // Explanations (form, splits, why) need room; everyday replies stay short.

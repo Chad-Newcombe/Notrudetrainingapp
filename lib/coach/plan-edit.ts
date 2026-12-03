@@ -2,6 +2,8 @@ import { z } from "zod";
 import { describePlanChanges, shiftSessionEffort } from "@/lib/coach/plan-revision";
 import { DAY_LABELS } from "@/lib/dates";
 import { createId } from "@/lib/ids";
+import type { RunContext } from "@/lib/running/loop";
+import { runOf, runSession, type RunKind } from "@/lib/running/plan-engine";
 import type { PlanSession, TrainingPlan, WorkoutLog } from "@/lib/types";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
@@ -15,6 +17,9 @@ export const planEditSchema = z.object({
   newActivity: z.string().nullish(),
   minutes: z.number().nullish(),
   intensity: z.enum(["easy", "moderate", "hard"]).nullish(),
+  /** Runs are changed by distance and kind, never by minutes. */
+  miles: z.number().nullish(),
+  runKind: z.enum(["easy", "tempo", "long"]).nullish(),
   exercises: z.array(z.object({ name: z.string(), detail: z.string() })).max(5).nullish(),
 });
 export type PlanEdit = z.infer<typeof planEditSchema>;
@@ -27,11 +32,13 @@ export const PLAN_EDIT_INSTRUCTIONS = [
   "remove: delete a session, found by day (the day it is on now) or by activity.",
   "move: move a session, found by day or activity, to toDay.",
   "replace: change a session's activity to newActivity, found by day or activity.",
-  "set: change the minutes or intensity of one session, found by day or activity.",
+  "set: change one session, found by day or activity. For a run, set miles and/or runKind. For anything else, set minutes or intensity.",
   "harder or easier: the whole plan, or one session if the user named its day or activity.",
   "rewrite: anything else, such as a whole new plan or a different number of training days.",
-  "Use null for every field the user did not state. Never invent a day, minutes, intensity, or activity.",
+  "Use null for every field the user did not state. Never invent a day or an activity.",
+  "Runs have titles like 'Easy run · 3 mi'. Change a run with miles and runKind (easy, tempo or long), never minutes, intensity or exercises. As their coach you pick the numbers when they don't give one: 'longer' adds 1 mile, or 2 if the run is already 6 miles or more; 'shorter' takes off 1 mile; 'faster', 'harder' or 'push the pace' on an easy run makes it runKind tempo; 'slower' or 'easier' on a tempo makes it runKind easy. A long run stays a long run unless they ask to change what kind of run it is.",
   "The one thing you do choose as their coach: for add and replace, fill exercises with 3 to 5 specific exercises that fit the session and the user's goal, each with a short detail such as '3 x 8-10, 2 reps in reserve' or '10 min easy pace'. Balance the week: if the plan already trains a pattern hard, pick the one it misses. Use null for a single activity such as a run, walk, or class.",
+  "Run examples: 'make today's run longer and faster' when today is Easy run · 2 mi gives set with day today, miles 3, runKind tempo. 'add a run on Saturday' gives add with newActivity run, toDay saturday, runKind easy and miles like their other easy runs.",
   "Examples: 'add a yoga day' gives add with newActivity yoga. 'swap my run for a bike ride' gives replace with activity run and newActivity bike ride. 'move Tuesday to Friday' gives move with day tuesday and toDay friday. 'make Thursday 20 minutes' gives set with day thursday and minutes 20. 'I want a harder plan' gives harder. 'can I get a new plan' gives rewrite. 'I skipped Tuesday', 'I'm not feeling it today', 'what should I eat', and 'be funnier' give planChange false.",
 ].join("\n");
 
@@ -64,8 +71,18 @@ export function applyPlanEdits(
   text = "",
   today = todayIndex(),
   notes: string[] = [],
+  run: RunContext = {},
 ): TrainingPlan | null {
   if (!plan || edits.length === 0) return null;
+  const grown = new Set<string>(); // runs this request made longer, the ones the safety cap may trim
+  // A run is rebuilt whole, so its title (which the week reads miles from), steps and pace always agree.
+  const rerun = (session: PlanSession, kind: RunKind, miles: number) => {
+    const before = runOf(session);
+    const next = runSession(kind, Math.max(1, miles), session.dayIndex, run.easyPace, session.id);
+    if (before && runOf(next)!.miles > before.miles) grown.add(session.id);
+    return next;
+  };
+  const easyMiles = () => plan.sessions.map(runOf).find((r) => r?.kind === "easy")?.miles ?? 3;
   const said = text.toLowerCase();
   // Small models invent days, so a day counts only if the user's own message names it.
   const heard = (name: PlanEdit["day"]) => !name || !said ? name
@@ -103,6 +120,12 @@ export function applyPlanEdits(
       if (!name?.trim() || dayIndex === undefined) return null;
       const inTheWay = sessions.find((session) => session.dayIndex === want);
       if (inTheWay) notes.push(`${DAY_LABELS[want]} already has ${inTheWay.title}, so ${titled(name)} went on ${DAY_LABELS[dayIndex]}.`);
+      if (edit.runKind || /\brun\b/i.test(name)) {
+        const added = runSession(edit.runKind ?? "easy", edit.miles ?? easyMiles(), dayIndex, run.easyPace);
+        grown.add(added.id);
+        sessions.push(added);
+        continue;
+      }
       sessions.push(withMinutes({
         id: createId(), dayIndex, title: titled(name), rationale: "Added because you asked for it.",
         intensity: edit.intensity ?? "easy", steps: [],
@@ -111,8 +134,16 @@ export function applyPlanEdits(
       const one = edit.day || edit.activity ? target : undefined; // otherwise the whole week
       if ((edit.day || edit.activity) && !one) return null;
       const shift = edit.op === "harder" ? 1 : -1;
-      sessions = sessions.map((session) =>
-        (one ? session.id === one.id : !logged.has(session.id)) ? shiftSessionEffort(session, shift) : session);
+      sessions = sessions.map((session) => {
+        if (!(one ? session.id === one.id : !logged.has(session.id))) return session;
+        const r = runOf(session);
+        if (!r) return shiftSessionEffort(session, shift);
+        // One run: easy and tempo trade places, otherwise a mile either way. The whole week: about 10% more, or 20% less.
+        if (!one) return rerun(session, r.kind, r.miles * (shift > 0 ? 1.1 : 0.8));
+        if (shift > 0 && r.kind === "easy") return rerun(session, "tempo", r.miles);
+        if (shift < 0 && r.kind === "tempo") return rerun(session, "easy", r.miles);
+        return rerun(session, r.kind, r.miles + shift);
+      });
     } else if (!target) {
       return null;
     } else if (edit.op === "remove") {
@@ -123,6 +154,15 @@ export function applyPlanEdits(
       if (other && logged.has(other.id)) return null;
       if (other) other.dayIndex = target.dayIndex; // a taken day means the two sessions trade places
       target.dayIndex = to;
+    } else if ((edit.op === "set" || edit.op === "replace") && runOf(target) && (edit.op === "set" || /\brun\b/i.test(edit.newActivity ?? ""))) {
+      const r = runOf(target)!;
+      const named = edit.newActivity?.toLowerCase() ?? "";
+      const kind: RunKind = edit.runKind ?? (/tempo/.test(named) ? "tempo" : /long/.test(named) ? "long" : /easy/.test(named) ? "easy"
+        : edit.intensity === "hard" && r.kind === "easy" ? "tempo" : edit.intensity === "easy" && r.kind === "tempo" ? "easy" : r.kind);
+      const pace = run.easyPace ? (run.easyPace[0] + run.easyPace[1]) / 2 : 660;
+      const miles = edit.miles ?? (edit.minutes ? (edit.minutes * 60) / pace : r.miles);
+      if (kind === r.kind && Math.abs(miles - r.miles) < 0.25) return null;
+      Object.assign(target, rerun(target, kind, miles));
     } else if (edit.op === "replace" || edit.op === "set") {
       const renamed = edit.op === "replace";
       if (renamed && !edit.newActivity?.trim()) return null;
@@ -134,7 +174,31 @@ export function applyPlanEdits(
       return null;
     }
   }
+  capWeek(plan, sessions, grown, run, notes);
   return { ...plan, sessions: sessions.sort((a, b) => a.dayIndex - b.dayIndex) };
+}
+
+const weekMiles = (sessions: PlanSession[]) => sessions.reduce((sum, s) => sum + (runOf(s)?.miles ?? 0), 0);
+
+/**
+ * The same mileage-jump rule the week watches for (40% over usual), applied before saving: a request that would
+ * push the week more than 30% over their usual is trimmed back, and a note says so. It never cuts below last plan.
+ */
+function capWeek(plan: TrainingPlan, sessions: PlanSession[], grown: Set<string>, run: RunContext, notes: string[]) {
+  if (!run.usualMiles || !grown.size) return;
+  const limit = Math.max(weekMiles(plan.sessions), Math.floor(run.usualMiles * 1.3 * 2) / 2);
+  const asked = weekMiles(sessions);
+  if (asked <= limit) return;
+  for (const session of [...sessions].reverse()) {
+    const over = weekMiles(sessions) - limit;
+    if (over <= 0) break;
+    const r = grown.has(session.id) ? runOf(session) : null;
+    const was = runOf(plan.sessions.find((s) => s.id === session.id) ?? { title: "" })?.miles ?? 1;
+    if (!r) continue;
+    const miles = Math.max(was, Math.ceil((r.miles - over) * 2) / 2);
+    Object.assign(session, runSession(r.kind, miles, session.dayIndex, run.easyPace, session.id));
+  }
+  notes.push(`That would have made this week ${asked} miles against your usual ${run.usualMiles}, more than a safe jump, so it's set to ${weekMiles(sessions)} miles this week.`);
 }
 
 /** What changed, in words short enough for the coach to repeat exactly. */
@@ -149,9 +213,11 @@ export function summarizePlanEdits(previous: TrainingPlan | null, edited: Traini
     const was = before.get(after.id);
     before.delete(after.id);
     const day = DAY_LABELS[after.dayIndex];
-    if (!was) return [`Added ${after.title} on ${day}.`];
+    if (!was) return [runOf(after) ? `Added ${after.title} on ${day}: ${after.steps.map((step) => step.detail).join(", then ")}.` : `Added ${after.title} on ${day}.`];
     const out: string[] = [];
-    if (was.title !== after.title) out.push(`Changed ${day} from ${was.title} to ${after.title}.`);
+    if (was.title !== after.title) out.push(runOf(after)
+      ? `Changed ${day} from ${was.title} to ${after.title}: ${after.steps.map((step) => step.detail).join(", then ")}.`
+      : `Changed ${day} from ${was.title} to ${after.title}.`);
     if (was.dayIndex !== after.dayIndex) out.push(`Moved ${after.title} from ${DAY_LABELS[was.dayIndex]} to ${day}.`);
     const parts = [
       minutesOf(was) !== minutesOf(after) ? `${minutesOf(after)} minutes` : "",

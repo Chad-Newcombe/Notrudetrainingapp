@@ -31,6 +31,8 @@ import { appleHealthAvailable, syncAppleHealth } from "@/lib/health/apple";
 import { archiveCoachConversation, getCoachConversation, getCoachRelationship, saveCoachRelationship, listHealth, savePlan } from "@/lib/store";
 import { storageGeneration } from "@/lib/store/db";
 import { storageScope } from "@/lib/store/storage";
+import { getRunning } from "@/lib/store/running";
+import { runContext, type RunContext } from "@/lib/running/loop";
 import { persistCoachMessages, registerCoachSession, trackCoachPlanTransition } from "@/lib/store/coach-conversations";
 import type { CoachConversation, TrainingPlan, UserProfile, WorkoutLog, CoachId } from "@/lib/types";
 
@@ -203,6 +205,9 @@ function CoachChatInner({
   const [planUpdateState, setPlanUpdateState] = useState<"idle" | "updating" | "saved" | "error" | "undoing" | "undo-error">("idle");
   const [planTransition, setPlanTransition] = useState<PlanTransition | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  // The phone holds the runs, so it tells the coach the miles, usual week and easy pace with each message.
+  const running = useRef<RunContext | undefined>(undefined);
+  useEffect(() => { void getRunning().then((record) => { if (record?.runs.length) running.current = runContext(record); }).catch(() => undefined); }, []);
 
   useEffect(() => {
     profileRef.current = activeProfile;
@@ -225,7 +230,7 @@ function CoachChatInner({
         try {
           const parsed = edits ? JSON.parse(edits) as PlanEdit[] : [];
           const notes: string[] = [];
-          edited = applyPlanEdits(previous, parsed, logs, conversation.findLast((turn) => turn.role === "user")?.content, undefined, notes);
+          edited = applyPlanEdits(previous, parsed, logs, conversation.findLast((turn) => turn.role === "user")?.content, undefined, notes, running.current);
           if (edited) summary = summarizePlanEdits(previous, edited, parsed, notes);
         } catch { /* fall back to a full rewrite */ }
         const response = edited ? Response.json({ plan: edited }) : await fetch("/api/plan", {
@@ -291,6 +296,7 @@ function CoachChatInner({
             plan: activePlanRef.current,
             logs,
             healthSummary,
+            running: running.current,
             // The server runs on UTC, so the phone says what day it is for the user.
             today: new Date().toLocaleDateString("en-CA"),
             continuationSummary: messages.filter((message) => message.role === "user").length === 1 ? continuationSummary : undefined,

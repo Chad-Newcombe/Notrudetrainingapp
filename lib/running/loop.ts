@@ -1,8 +1,8 @@
 import { DAY_LABELS } from "@/lib/dates";
 import { createId } from "@/lib/ids";
 import type { PlanSession, TrainingPlan, WorkoutLog } from "@/lib/types";
-import { formatPace, usableRuns, weeklyMiles } from "./first-read";
-import { METERS_PER_MILE, type Adjustment, type BodyPart, type CheckIn, type Feel, type RunSummary, type RunningRecord } from "./types";
+import { firstRead, formatPace, usableRuns, weeklyMiles } from "./first-read";
+import { METERS_PER_MILE, type Adjustment, type BodyPart, type CheckIn, type Feel, type RunSummary, type RunningGoal, type RunningRecord } from "./types";
 
 const DAY = 86_400_000;
 const midnight = (date: Date) => { const d = new Date(date); d.setHours(0, 0, 0, 0); return d; };
@@ -179,4 +179,14 @@ export function weekLoad(runs: RunSummary[], plan: TrainingPlan, now = new Date(
   const low = weeks[0]!, high = weeks.at(-1)!, usual = weeks[Math.floor(weeks.length / 2)]!;
   const word = soFar > high * 1.1 ? "Above your usual" : soFar >= low ? "In your range" : planned >= low && planned <= high * 1.1 ? "On track for your usual" : "Lighter than usual";
   return { soFar, planned, low, high, usual, word, history };
+}
+
+/** What the coach needs to know about someone's running to change a run sensibly. Sent from the phone, which holds the runs. */
+export type RunContext = { goal?: RunningGoal; easyPace?: [number, number]; usualMiles?: number; weeks?: number[] };
+
+export function runContext(record: RunningRecord, now = new Date()): RunContext {
+  const runs = usableRuns(record.runs);
+  const weeks = weeklyMiles(runs, now, 6);
+  const recent = weeks.slice(-4).filter(Boolean).sort((a, b) => a - b);
+  return { goal: record.goal, easyPace: firstRead(runs, now).easyPace, usualMiles: recent.length >= 2 ? recent[Math.floor(recent.length / 2)] : undefined, weeks };
 }
