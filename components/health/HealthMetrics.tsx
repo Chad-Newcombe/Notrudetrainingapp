@@ -6,6 +6,7 @@ import { HealthConnections } from "@/components/progress/HealthConnections";
 import { RealRunsCard } from "@/components/health/RealRunsCard";
 import { Tile } from "@/components/te/Tile";
 import { appleHealthAvailable, readBody } from "@/lib/health/runs";
+import type { BodyReading } from "@/lib/health/types";
 import { firstRead, formatPace, usableRuns, weekStart } from "@/lib/running/first-read";
 import { METERS_PER_MILE, type RunSummary, type RunningRecord } from "@/lib/running/types";
 import { getRunning } from "@/lib/store/running";
@@ -29,7 +30,7 @@ function Section({ title, tag, children, note }: { title: string; tag?: "solid" 
 /** Your running, laid out like the first read: how much, when, how easy, how the heart holds up. */
 export function HealthMetrics() {
   const [record, setRecord] = useState<RunningRecord | null | undefined>(undefined);
-  const [body, setBody] = useState<{ restingHr?: number; sleepHours?: number }>({});
+  const [body, setBody] = useState<Partial<BodyReading>>({});
   useEffect(() => { void getRunning().then(setRecord); }, []);
   useEffect(() => { if (appleHealthAvailable()) void readBody().then(setBody).catch(() => undefined); }, []);
   if (record === undefined) return null;
@@ -75,10 +76,12 @@ export function HealthMetrics() {
             <Tile label="Easy pace" value={read.easyPace ? formatPace((read.easyPace[0] + read.easyPace[1]) / 2) : undefined} unit="/mi" />
             <Tile label="Resting HR" value={body.restingHr} unit="bpm" />
             <Tile label="Sleep" value={body.sleepHours} unit="h a night" />
+            <Tile label="HRV" value={body.hrvMs} unit="ms" detail={body.hrvMs ? "7-day average" : undefined} />
+            <Tile label="VO2 max" value={body.vo2Max} unit="mL/kg/min" />
             <Tile label="Cadence" value={cadence.length ? Math.round(cadence.reduce((a, b) => a + b, 0) / cadence.length) : undefined} unit="spm" />
             <Tile label="Runs a week" value={read.weeksOfHistory ? Math.round(read.runsFound / read.weeksOfHistory) : undefined} />
           </div>
-          {!appleHealthAvailable() ? <p className="-mt-4 text-[13px] text-[var(--app-muted)]">Resting heart rate and sleep come from Apple Health on iPhone.</p> : null}
+          {!appleHealthAvailable() ? <p className="-mt-4 text-[13px] text-[var(--app-muted)]">Resting heart rate, sleep, HRV and VO2 max come from Apple Health on iPhone.</p> : null}
 
           <Section title="How much you run" tag={solid}
             note={biggest === weeks.length - 1 ? `Last week was your biggest at ${lastWeek} miles.` : `Your biggest week was ${weeks[biggest]} miles. Last week was ${lastWeek}.`}>

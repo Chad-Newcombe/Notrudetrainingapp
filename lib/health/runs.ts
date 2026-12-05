@@ -1,10 +1,11 @@
 import { Health, type Workout } from "@capgo/capacitor-health";
 import { appleHealthAvailable } from "@/lib/health/apple";
 import type { RunSummary } from "@/lib/running/types";
+import type { BodyReading } from "@/lib/health/types";
 
 const DAY = 86_400_000;
 // Runs plus what a coach needs around them. Read only; nothing is written to Health.
-const READ = ["workouts", "heartRate", "steps", "distance", "sleep", "restingHeartRate"] as const;
+const READ = ["workouts", "heartRate", "steps", "distance", "sleep", "restingHeartRate", "heartRateVariability", "vo2Max"] as const;
 
 export { appleHealthAvailable };
 
@@ -73,12 +74,14 @@ export function mergeRuns(saved: RunSummary[], fresh: RunSummary[]): RunSummary[
   return [...byId.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 300);
 }
 
-/** Resting heart rate (last 14 days) and sleep (last 7 nights) for the Health screen, averaged. */
-export async function readBody(now = new Date()): Promise<{ restingHr?: number; sleepHours?: number }> {
+/** Resting heart rate (14 days), sleep and HRV (7 days) averaged, and the latest VO2 max (90 days), for the Health screen. */
+export async function readBody(now = new Date()): Promise<BodyReading> {
   const since = (days: number) => new Date(now.getTime() - days * DAY).toISOString();
-  const [heart, sleep] = await Promise.all([
+  const [heart, sleep, hrv, vo2] = await Promise.all([
     Health.readSamples({ dataType: "restingHeartRate", startDate: since(14), endDate: now.toISOString(), limit: 30 }).catch(() => ({ samples: [] })),
     Health.readSamples({ dataType: "sleep", startDate: since(7), endDate: now.toISOString(), limit: 500 }).catch(() => ({ samples: [] })),
+    Health.readSamples({ dataType: "heartRateVariability", startDate: since(7), endDate: now.toISOString(), limit: 200 }).catch(() => ({ samples: [] })),
+    Health.readSamples({ dataType: "vo2Max", startDate: since(90), endDate: now.toISOString(), limit: 1 }).catch(() => ({ samples: [] })),
   ]);
   // Each night is grouped by the day it ends; time in bed and awake don't count as sleep.
   const nights = new Map<string, number>();
@@ -88,6 +91,9 @@ export async function readBody(now = new Date()): Promise<{ restingHr?: number; 
     nights.set(night, (nights.get(night) ?? 0) + Date.parse(s.endDate) - Date.parse(s.startDate));
   }
   return {
+    source: "apple_health",
+    hrvMs: hrv.samples.length ? Math.round(mean(hrv.samples.map((s) => s.value))) : undefined,
+    vo2Max: vo2.samples[0] ? Math.round(vo2.samples[0].value * 10) / 10 : undefined,
     restingHr: heart.samples.length ? Math.round(mean(heart.samples.map((s) => s.value))) : undefined,
     sleepHours: nights.size ? Math.round((mean([...nights.values()]) / 3_600_000) * 10) / 10 : undefined,
   };

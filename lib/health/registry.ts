@@ -13,7 +13,7 @@ const sources: HealthProviderDefinition[] = [
     id: "apple_health",
     label: "Apple Health",
     mode: "native_required",
-    availabilityNote: "Workouts, steps, sleep, resting heart rate and weight, read only, so your coach can judge load and recovery.",
+    availabilityNote: "Runs and workouts, heart rate, HRV, VO2 max, sleep, steps and weight, read only, so your coach can judge load and recovery.",
     actionLabel: "Open the iPhone app to connect",
   },
   {
