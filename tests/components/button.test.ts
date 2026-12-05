@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { Button, type ButtonProps } from "@/components/ui/Button";
 
 describe("Button", () => {
-  it("is a dark faceplate key for the main action and a light key for the rest", () => {
+  it("is the colored system key for the main action and a light key for the rest", () => {
     const primaryProps: ButtonProps = { children: "Start workout" };
     const secondaryProps: ButtonProps = { variant: "ghost", children: "Not now" };
     render(
@@ -22,7 +22,7 @@ describe("Button", () => {
     const secondary = screen.getByRole("button", { name: "Not now" });
 
     expect(primary.className).toContain("te-key");
-    expect(primary.className).toContain("te-key-dark");
+    expect(primary.className).toContain("te-key-pop");
     expect(secondary.className).toContain("te-key-light");
     expect(primary.tagName).toBe("BUTTON");
   });

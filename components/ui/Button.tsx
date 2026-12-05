@@ -20,11 +20,12 @@ type ButtonAsLink = SharedProps &
 
 export type ButtonProps = ButtonAsButton | ButtonAsLink;
 
-// Faceplate keys (see components/te/Key): dark for the main action, light for the rest.
-const base = "te-key te-key-wide justify-center text-center disabled:pointer-events-none disabled:opacity-45";
+// Faceplate keys (see components/te/Key): the colored system key for the main action, light for the rest.
+// `!` because .te-key sets space-between, which would push a lone label to the left.
+const base = "te-key te-key-wide !justify-center text-center disabled:pointer-events-none disabled:opacity-45";
 
 const variants = {
-  primary: "te-key-dark",
+  primary: "te-key-pop",
   ghost: "te-key-light",
 };
 

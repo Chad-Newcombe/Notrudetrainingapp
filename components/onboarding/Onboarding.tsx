@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { ProgressDots } from "@/components/ui/ProgressDots";
 import { nativeSignInBody } from "@/lib/account/native-sign-in";
 import { COACH_PRESETS, getCoach } from "@/lib/coaches/presets";
-import { DAY_LABELS } from "@/lib/dates";
+import { DAY_LABELS, raceCountdown } from "@/lib/dates";
 import { appleHealthAvailable, readRuns } from "@/lib/health/runs";
 import { firstRead } from "@/lib/running/first-read";
 import { buildRunningWeek, goalText } from "@/lib/running/plan-engine";
@@ -29,7 +29,7 @@ const GOALS: { id: RunningGoal; label: string }[] = [
   { id: "comeback", label: "Coming back from a break" },
   { id: "none", label: "Just running, no goal" },
 ];
-// Survives the reload after Continue with Apple, so the runner lands back on their plan.
+// Survives the reload after creating an account or Continue with Apple, so the runner lands back on their plan.
 const RESUME_KEY = "notrude-onboarding";
 
 function Screen({ step, eyebrow, title, intro, children, footer, center = false }: { step: Step; eyebrow?: string; title: string; intro?: string; children?: ReactNode; footer: ReactNode; center?: boolean }) {
@@ -66,6 +66,7 @@ export function Onboarding() {
   const [goal, setGoal] = useState<RunningGoal | null>(null);
   const [race, setRace] = useState({ date: "", distance: "" });
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [coachId, setCoachId] = useState<CoachId>("river");
   const [plan, setPlan] = useState<TrainingPlan | null>(null);
   const [busy, setBusy] = useState(false);
@@ -74,10 +75,10 @@ export function Onboarding() {
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(RESUME_KEY) ?? "null") as { runs: RunSummary[]; goal: RunningGoal; sample: boolean; email?: string } | null;
+      const saved = JSON.parse(sessionStorage.getItem(RESUME_KEY) ?? "null") as { runs: RunSummary[]; goal: RunningGoal; sample: boolean; email?: string; race?: { date: string; distance: string } } | null;
       if (!saved) return;
       sessionStorage.removeItem(RESUME_KEY);
-      setRuns(saved.runs); setGoal(saved.goal); setSample(saved.sample); setEmail(saved.email ?? "");
+      setRuns(saved.runs); setGoal(saved.goal); setSample(saved.sample); setEmail(saved.email ?? ""); if (saved.race) setRace(saved.race);
       setPlan(buildRunningWeek(saved.runs, saved.goal));
       setStep("plan");
     } catch { /* nothing to resume */ }
@@ -102,20 +103,25 @@ export function Onboarding() {
     setStep(user ? "plan" : "save");
   }
 
-  async function signInWithApple() {
+  // Signs in or creates the account, then reloads so the account store takes over and onboarding resumes at the plan.
+  async function authThenResume(path: string, body: () => Promise<unknown>, failure: (status: number) => string) {
     setBusy(true); setError("");
     try {
-      sessionStorage.setItem(RESUME_KEY, JSON.stringify({ runs, goal, sample, email }));
-      const response = await fetch("/api/auth/sign-in/social", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(await nativeSignInBody("apple")) });
-      if (!response.ok) throw new Error("Couldn’t sign in with Apple. Try again.");
+      sessionStorage.setItem(RESUME_KEY, JSON.stringify({ runs, goal, sample, email, race }));
+      const response = await fetch(`/api/auth/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(await body()) });
+      if (!response.ok) throw new Error(failure(response.status));
       forgetAccount();
       window.location.assign("/");
     } catch (reason) {
       sessionStorage.removeItem(RESUME_KEY);
-      if (!(reason instanceof Error && /cancel/i.test(reason.message))) setError(reason instanceof Error ? reason.message : "Couldn’t sign in with Apple.");
+      if (!(reason instanceof Error && /cancel/i.test(reason.message))) setError(reason instanceof Error ? reason.message : "Couldn’t save your account. Try again.");
       setBusy(false);
     }
   }
+
+  const signInWithApple = () => authThenResume("sign-in/social", () => nativeSignInBody("apple"), () => "Couldn’t sign in with Apple. Try again.");
+  const createAccount = () => authThenResume("sign-up/email", async () => ({ email, password, name: email.split("@")[0] }),
+    (status) => status === 429 ? "Too many attempts. Try again in a minute." : "Couldn’t create the account. If you already have one, sign in from the welcome screen.");
 
   async function start() {
     if (!plan || !goal) return;
@@ -147,7 +153,7 @@ export function Onboarding() {
         : <><Button className="w-full" onClick={() => void connect(true)}>Try it with sample runs</Button><TextLink onClick={() => setWhy(!why)}>Why Apple Health?</TextLink></>}>
       <div className="bg-[var(--app-solid)] p-4 text-[15px] text-[#161514]">
         <p className="text-[0.7rem] font-semibold uppercase tracking-[0.08em]">What we read</p>
-        <ul className="mt-2 space-y-1"><li>Runs: distance, time and pace</li><li>Heart rate during runs</li><li>Cadence, where your watch shares it</li></ul>
+        <ul className="mt-2 space-y-1"><li>Runs: distance, time, pace and cadence</li><li>Heart rate, resting heart rate and HRV</li><li>VO2 max, sleep, steps and weight</li></ul>
       </div>
       <div className="bg-[var(--app-selected)] p-4 text-[15px] text-[#161514]">
         <p className="text-[0.7rem] font-semibold uppercase tracking-[0.08em]">What we never do</p>
@@ -220,13 +226,17 @@ export function Onboarding() {
   );
 
   if (step === "save") return (
-    <Screen step={step} title="Save your read" intro="Now that you've seen what we noticed, keep it. An email is all we need."
+    <Screen step={step} title="Save your read" intro="Now that you've seen what we noticed, keep it. Make an account and your read and plan follow you to any device."
       footer={<>
-        <Button className="w-full" disabled={busy || !/^\S+@\S+\.\S+$/.test(email)} onClick={() => setStep("plan")}>Save my read</Button>
+        <Button className="w-full" disabled={busy || !/^\S+@\S+\.\S+$/.test(email) || password.length < 10} onClick={() => void createAccount()}>{busy ? "One moment…" : "Save my read"}</Button>
         {Capacitor.isNativePlatform() ? <Button variant="ghost" className="w-full" disabled={busy} onClick={() => void signInWithApple()}>Continue with Apple</Button> : null}
+        <TextLink onClick={() => { setEmail(""); setStep("plan"); }}>Skip for now, keep it on this device</TextLink>
       </>}>
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-[var(--app-text)]">Email
         <input type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder="you@example.com" className="tactile-input px-4 py-3.5 text-base font-normal" />
+      </label>
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-[var(--app-text)]">Password
+        <input type="password" autoComplete="new-password" minLength={10} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="10 or more characters" className="tactile-input px-4 py-3.5 text-base font-normal" />
       </label>
       <p className="text-[13px] text-[var(--app-muted)]">No newsletter. We email only when something in your training needs it.</p>
       {error ? <p role="alert" className="text-[15px] text-[var(--app-pro)]">{error}</p> : null}
@@ -235,8 +245,9 @@ export function Onboarding() {
 
   // Review your plan
   const coach = getCoach(coachId);
+  const raceLine = goal === "race" && race.date ? `${race.distance || "Race"} · ${raceCountdown(race.date)}` : null;
   return (
-    <Screen step={step} eyebrow="Your first week" title="Here’s your week."
+    <Screen step={step} eyebrow={raceLine ?? "Your first week"} title="Here’s your week."
       intro={read.weeksOfHistory ? `Built from your last ${read.weeksOfHistory} ${read.weeksOfHistory === 1 ? "week" : "weeks"}. Same days you already run, and no bigger than your usual week.` : "A gentle first week. It changes once we've seen you run."}
       footer={<Button className="w-full" disabled={busy} onClick={() => void start()}>{busy ? "One moment…" : "Start my week"}</Button>}>
       <ol className="flex flex-col gap-2.5">

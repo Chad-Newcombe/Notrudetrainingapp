@@ -45,3 +45,12 @@ export function localDayIndex(today: unknown): number | undefined {
   const date = new Date(`${today}T12:00:00Z`);
   return Number.isNaN(date.getTime()) ? undefined : (date.getUTCDay() + 6) % 7;
 }
+
+// "18 weeks out" for a race date in yyyy-mm-dd; local midnight so the count doesn't slip a day.
+export function raceCountdown(date: string, now = new Date()) {
+  const days = Math.round((new Date(`${date}T00:00:00`).getTime() - new Date(now.toDateString()).getTime()) / 86_400_000);
+  if (days < 0) return "race day passed";
+  if (days === 0) return "race day";
+  if (days < 14) return `${days} ${days === 1 ? "day" : "days"} out`;
+  return `${Math.floor(days / 7)} weeks out`;
+}
