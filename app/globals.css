@@ -237,9 +237,13 @@ summary { -webkit-tap-highlight-color: transparent; }
 *::-webkit-scrollbar { display: none; }
 
 /* Screens off the bento home: a round back button where iOS puts it, and room above the home indicator. */
-.main-back { position: absolute; z-index: 40; left: 1rem; top: max(.75rem, env(safe-area-inset-top)); display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px;
-  --bento-glass-bg: color-mix(in srgb, var(--app-raised), transparent 20%); --bento-glass-top: rgba(255,255,255,.12); --bento-glass-line: var(--app-line); --bento-text: var(--app-text); }
-.main-back-clearance { padding-top: calc(max(.75rem, env(safe-area-inset-top)) + 47px); padding-bottom: env(safe-area-inset-bottom); }
+/* Screens off the home: one slim bar, a plain back chevron on the left and the screen's name centered on the same line. */
+.main-nav { position: relative; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: max(.5rem, env(safe-area-inset-top)) .5rem 0; }
+.main-back { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--app-text); border-radius: 999px; }
+.main-back:active { background: var(--app-raised); }
+.main-back:focus-visible { outline: 2px solid var(--te-signal); outline-offset: 2px; }
+.main-nav-title { grid-column: 2; margin: 0; text-align: center; font-size: 16px; font-weight: 600; letter-spacing: -.01em; color: var(--app-text); }
+.main-back-clearance { padding-bottom: env(safe-area-inset-bottom); }
 .atmosphere-dark { background: var(--app-canvas); }
 
 .panel {
@@ -448,7 +452,7 @@ html.boot-on .boot { display: block; }
    The coach orb is the one rounded, lit thing left: it is the coach's mark. */
 .panel, .floating-tabs, .settings-room > section, .settings-room > div, .bento-done, .edge-back[data-dragging] { box-shadow: none; }
 .floating-tabs, .bento-glass-layer, .bento-glass, .bento-glass-button { backdrop-filter: none; -webkit-backdrop-filter: none; }
-.floating-tabs, .floating-tab, .settings-room > section, .settings-room > div, .bento-tile, .bento-day, .bento-glass, .bento-glass-button, .bento-done, .main-back { border-radius: 0; }
+.floating-tabs, .floating-tab, .settings-room > section, .settings-room > div, .bento-tile, .bento-day, .bento-glass, .bento-glass-button, .bento-done { border-radius: 0; }
 .settings-room > section, .settings-room > div { background: var(--app-raised); }
 .settings-room::before, .bento-root::before, .bento-sheen, .bento-tile::after, .coach-stage::after { display: none; }
 .coach-choice[aria-pressed="true"] { border-color: var(--app-text); background: var(--app-selected); color: #161514; }
@@ -540,10 +544,6 @@ html[data-appearance="dark"] { --te-pop: var(--te-signal); --te-pop-top: #ff7340
 .te-well { border-radius: 4px; border: 1px solid var(--app-line); background: color-mix(in srgb, var(--app-canvas), #000 5%); box-shadow: inset 0 1px 3px rgba(0,0,0,.2); }
 .te-title { font-family: var(--font-jost), var(--font-display); font-weight: 300; font-size: 34px; line-height: 1.05; letter-spacing: 0; color: var(--app-text); }
 .te-key:active { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--te-highlight), inset 0 -1px 0 rgba(0,0,0,.2), 0 0 0 var(--skirt), 0 1px 1px rgba(0,0,0,.3); transition-duration: 40ms; }
-/* The floating back button becomes a small light key. */
-.main-back { border-radius: 4px !important; color: var(--te-ink) !important; background: radial-gradient(120% 90% at 50% 30%, #f3f1ec, var(--te-key-light) 70%) !important; border: 0 !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.18), 0 3px 0 #a7a49e, 1px 4px 4px rgba(0,0,0,.25) !important; transition: transform 90ms cubic-bezier(.3,1.6,.5,1); }
-.main-back:active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 #a7a49e !important; }
 /* A latched key stays down while its option is on, like a radio button on a mixer. */
 .te-key-latched { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--te-highlight), inset 0 2px 4px rgba(0,0,0,.35), 0 0 0 var(--skirt); }
 /* Older panels join the faceplate: rounded plates, a highlight on top, a seam below, no outline. */

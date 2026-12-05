@@ -23,10 +23,7 @@ export default function MorePage() {
 
   return (
     <main className="flex flex-col gap-8 px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4">
-      <header className="flex flex-col gap-2">
-        <p className="eyebrow">System</p>
-        <h1 className="te-title">Settings</h1>
-      </header>
+      <h1 className="sr-only">Settings</h1>
 
       <section aria-labelledby="plan-heading" className="flex flex-col gap-2">
         <h2 id="plan-heading" className="eyebrow">Your training</h2>

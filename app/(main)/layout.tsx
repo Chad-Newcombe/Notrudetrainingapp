@@ -9,6 +9,9 @@ import { backFallback } from "@/components/shell/EdgeSwipeBack";
 import { useNotrudeStore } from "@/lib/hooks/useNotrudeStore";
 import { onboardingRedirect } from "@/lib/navigation/onboarding";
 
+const SCREEN_NAMES: [string, string][] = [["/plan", "Plan"], ["/coach", "Coach"], ["/progress", "Progress"], ["/more", "Settings"], ["/checkin", "Check-in"], ["/inbox", "Inbox"], ["/adjustment", "Change"]];
+const screenName = (pathname: string) => SCREEN_NAMES.find(([root]) => pathname === root || pathname.startsWith(`${root}/`))?.[1] ?? "";
+
 export default function MainLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -44,7 +47,10 @@ export default function MainLayout({
   return (
     <div className="min-h-[100dvh] bg-[var(--canvas-soft)]">
       {home ? null : (
-        <Link href={backFallback(pathname)} aria-label="Back" className="main-back bento-glass-button"><ChevronLeft size={22} aria-hidden /></Link>
+        <nav className="main-nav" aria-label="Screen">
+          <Link href={backFallback(pathname)} aria-label="Back" className="main-back"><ChevronLeft size={26} strokeWidth={2.25} aria-hidden /></Link>
+          <p className="main-nav-title">{screenName(pathname)}</p>
+        </nav>
       )}
       <div className={home ? undefined : "main-back-clearance"}><CoachSessionLifecycle>{children}</CoachSessionLifecycle></div>
     </div>

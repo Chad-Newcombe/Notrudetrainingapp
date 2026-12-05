@@ -48,10 +48,7 @@ type Props = {
 export function CoachNavigation() {
   return (
     <div className="flex items-center justify-between gap-4">
-      <div>
-        <p className="meta-label">Coach</p>
-        <p className="mt-1 text-sm text-[var(--app-muted)]">Conversation and plan support</p>
-      </div>
+      <p className="text-sm text-[var(--app-muted)]">Conversation and plan support</p>
       <Link
         href="/inbox"
         className="te-key te-key-light te-key-small"

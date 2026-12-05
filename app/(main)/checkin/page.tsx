@@ -76,7 +76,7 @@ function CheckIn() {
 
   return (
     <main className="flex min-h-[calc(100dvh-47px-max(.75rem,env(safe-area-inset-top)))] flex-col gap-5 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
-      <p className="eyebrow">Check-in · optional</p>
+      <p className="eyebrow">Optional</p>
       <h1 className="te-title">
         {session ? `How did ${DAY_LABELS[session.dayIndex]}'s run feel?` : "How are you doing?"}
       </h1>

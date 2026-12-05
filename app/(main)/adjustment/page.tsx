@@ -53,7 +53,7 @@ function Explained() {
 
   return (
     <main className="flex min-h-[calc(100dvh-3.25rem)] flex-col gap-5 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
-      <p className="eyebrow">Adjustment · {DAY_LABELS[adjustment.after.dayIndex]}</p>
+      <p className="eyebrow">{DAY_LABELS[adjustment.after.dayIndex]}</p>
       <h1 className="te-title">{adjustment.status === "undone" ? "Changed back." : "Here’s what changed."}</h1>
       <p className="text-[17px] leading-relaxed text-[var(--app-text-2)]">{adjustment.explanation}</p>
       <div className="flex flex-col gap-2.5">

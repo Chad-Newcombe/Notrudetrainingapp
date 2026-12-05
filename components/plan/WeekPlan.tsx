@@ -28,8 +28,7 @@ export function WeekPlan({ plan, logs }: Props) {
   return (
     <div className="flex flex-col gap-7">
       <header>
-        <p className="meta-label">Plan</p>
-        <div className="mt-2 flex items-end justify-between gap-4">
+        <div className="flex items-end justify-between gap-4">
           <h1 className="text-[2rem] font-bold tracking-[-0.045em] text-[var(--app-text)]">Your week</h1>
           {duration == null ? null : <p className="pb-1 text-sm font-semibold text-[var(--app-muted)]">{duration} min scheduled</p>}
         </div>
