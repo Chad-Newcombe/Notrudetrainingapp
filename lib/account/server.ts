@@ -31,39 +31,45 @@ async function prepare(secret: string, url: string, connectionString: string) {
     emailAndPassword: { enabled: true, minPasswordLength: 10 },
     socialProviders: { ...googleProvider(), ...appleProvider },
     rateLimit: { enabled: true, storage: "database" },
+    // A signed copy of the session rides in a cookie for 5 minutes, so most requests skip the database lookup.
+    // Signing out clears it; account deletion signs out first (see the delete route).
+    session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
   } satisfies BetterAuthOptions;
-  try {
-    const migrations = await getMigrations(options);
-    await migrations.runMigrations();
-    await db.query(`
-    CREATE TABLE IF NOT EXISTS coaching_record (
-      user_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
-      collection TEXT NOT NULL,
-      record_key TEXT NOT NULL,
-      payload TEXT NOT NULL,
-      PRIMARY KEY (user_id, collection, record_key)
-    );
-    CREATE TABLE IF NOT EXISTS health_oauth_state (
-      state TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
-      provider TEXT NOT NULL,
-      expires_at BIGINT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS health_oauth_token (
-      user_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
-      provider TEXT NOT NULL,
-      access_token TEXT NOT NULL,
-      refresh_token TEXT NOT NULL,
-      expires_at BIGINT NOT NULL,
-      scope TEXT NOT NULL,
-      PRIMARY KEY (user_id, provider)
-    )
-    `);
-    return { auth: betterAuth(options), db: db as AccountDb, origin };
-  } catch (error) {
-    await db.end();
-    throw error;
-  }
+  // Hosted, the schema is already in place on every deploy but the first, so requests don't wait for this check.
+  // A local database may be brand new, so there it finishes first.
+  const migrated = migrate(options, db);
+  if (local) await migrated;
+  else void migrated.catch((error) => console.error("account migrations failed", error));
+  return { auth: betterAuth(options), db: db as AccountDb, origin };
+}
+
+async function migrate(options: BetterAuthOptions, db: Pool) {
+  const migrations = await getMigrations(options);
+  await migrations.runMigrations();
+  await db.query(`
+  CREATE TABLE IF NOT EXISTS coaching_record (
+    user_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    collection TEXT NOT NULL,
+    record_key TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    PRIMARY KEY (user_id, collection, record_key)
+  );
+  CREATE TABLE IF NOT EXISTS health_oauth_state (
+    state TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL,
+    expires_at BIGINT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS health_oauth_token (
+    user_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL,
+    access_token TEXT NOT NULL,
+    refresh_token TEXT NOT NULL,
+    expires_at BIGINT NOT NULL,
+    scope TEXT NOT NULL,
+    PRIMARY KEY (user_id, provider)
+  )
+  `);
 }
 
 const runtime = globalThis as typeof globalThis & {

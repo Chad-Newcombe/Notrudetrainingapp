@@ -1,5 +1,7 @@
 "use client";
 
+import { forgetAccount } from "@/components/account/AccountProvider";
+
 import { useState } from "react";
 import { clearAll } from "@/lib/store";
 
@@ -19,6 +21,7 @@ export function DeleteAccount() {
       return;
     }
     await clearAll().catch(() => undefined);
+    forgetAccount();
     window.location.assign("/");
   }
 

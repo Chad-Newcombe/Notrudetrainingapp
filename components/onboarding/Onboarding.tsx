@@ -1,10 +1,11 @@
 "use client";
 
+
 import { requestFirstReadEmail } from "@/lib/email/client";
 import { Capacitor } from "@capacitor/core";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { useAccount } from "@/components/account/AccountProvider";
+import { forgetAccount, useAccount } from "@/components/account/AccountProvider";
 import { CoachAvatar } from "@/components/coach/CoachAvatar";
 import { Button } from "@/components/ui/Button";
 import { ProgressDots } from "@/components/ui/ProgressDots";
@@ -107,6 +108,7 @@ export function Onboarding() {
       sessionStorage.setItem(RESUME_KEY, JSON.stringify({ runs, goal, sample, email }));
       const response = await fetch("/api/auth/sign-in/social", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(await nativeSignInBody("apple")) });
       if (!response.ok) throw new Error("Couldn’t sign in with Apple. Try again.");
+      forgetAccount();
       window.location.assign("/");
     } catch (reason) {
       sessionStorage.removeItem(RESUME_KEY);

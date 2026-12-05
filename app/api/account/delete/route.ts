@@ -16,6 +16,10 @@ export async function POST(request: Request) {
   if (!session) return Response.json({ error: "Sign in to delete your account." }, { status: 401 });
   const body = await request.json().catch(() => null) as { confirm?: string } | null;
   if (body?.confirm !== "DELETE") return Response.json({ error: "Type DELETE to confirm." }, { status: 400 });
+  // Signing out first clears the session cookies, including the cached copy that would outlive the delete.
+  const signedOut = await services.auth.api.signOut({ headers: request.headers, asResponse: true }).catch(() => null);
   await services.db.query(`DELETE FROM "user" WHERE id = $1`, [session.user.id]);
-  return Response.json({ deleted: true }, { headers: { "Cache-Control": "no-store" } });
+  const headers = new Headers({ "Cache-Control": "no-store" });
+  for (const cookie of signedOut?.headers.getSetCookie() ?? []) headers.append("Set-Cookie", cookie);
+  return Response.json({ deleted: true }, { headers });
 }
