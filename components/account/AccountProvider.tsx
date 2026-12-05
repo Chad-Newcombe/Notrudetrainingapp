@@ -12,6 +12,16 @@ type AccountState = {
 };
 
 const AccountContext = createContext<AccountState>({ enabled: false, user: null });
+const REMEMBERED = "notrude-account";
+
+function remembered(): AccountState | null {
+  try { return JSON.parse(localStorage.getItem(REMEMBERED) ?? "null") as AccountState | null; } catch { return null; }
+}
+
+/** Call before signing in, out or deleting, so the next launch doesn't open on the old account. */
+export function forgetAccount() {
+  try { localStorage.removeItem(REMEMBERED); } catch { /* storage blocked: nothing was remembered */ }
+}
 
 /** Lets the launch animation fade out; safe to call more than once. */
 export function markAppReady() {
@@ -37,6 +47,9 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     const controller = new AbortController();
     const onError = (event: Event) => setError((event as CustomEvent<string>).detail);
     window.addEventListener("notrude-account-error", onError);
+    // Open straight away on the last account this phone saw; the check below confirms it.
+    const last = remembered();
+    if (last) { setStorageAccount(last.user?.id ?? null); setState(last); }
     void (async () => {
       try {
         const response = await fetch("/api/account/state", {
@@ -46,6 +59,9 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         if (!response.ok) throw new Error("Couldn’t open your account.");
         const data = await response.json() as AccountState;
         if (controller.signal.aborted) return;
+        localStorage.setItem(REMEMBERED, JSON.stringify(data));
+        // A different account than remembered (signed out elsewhere, session expired): start over on the right one.
+        if (last && last.user?.id !== data.user?.id) return window.location.reload();
         setStorageAccount(data.user?.id ?? null);
         setState(data);
       } catch {

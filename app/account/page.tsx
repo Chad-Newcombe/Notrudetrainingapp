@@ -1,10 +1,11 @@
 "use client";
 
+
 import { DeleteAccount } from "@/components/account/DeleteAccount";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Cloud, LockKeyhole } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
-import { useAccount } from "@/components/account/AccountProvider";
+import { forgetAccount, useAccount } from "@/components/account/AccountProvider";
 import { nativeSignInBody } from "@/lib/account/native-sign-in";
 import { Button } from "@/components/ui/Button";
 import { guestRecords, importGuestData } from "@/lib/store/storage";
@@ -44,6 +45,7 @@ export default function AccountPage() {
           ? "Couldn’t sign in. Check your email and password."
           : path === "sign-out" ? "Couldn’t sign out. Try again." : "Couldn’t create the account. Check your details or sign in.");
       }
+      forgetAccount();
       window.location.assign(path === "sign-up/email" ? "/account" : "/");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Account access is unavailable.");
@@ -65,6 +67,7 @@ export default function AccountPage() {
       });
       const data = await response.json().catch(() => null) as { url?: string } | null;
       if (!response.ok) throw new Error(`Couldn’t sign in with ${name}. Try again.`);
+      forgetAccount();
       window.location.assign(native ? "/" : data?.url ?? "/");
     } catch (reason) {
       const cancelled = reason instanceof Error && /cancel/i.test(reason.message);

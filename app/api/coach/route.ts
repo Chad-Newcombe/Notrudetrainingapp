@@ -115,24 +115,36 @@ export async function POST(req: Request) {
   }
 
   const started = Date.now();
-  const { planChange, edits } = await planRequest(getModel("fast") ?? model, userText, body.plan, goalOf(body), today, req.signal);
-  const checkedMs = Date.now() - started;
-  // The edit is applied before the reply so the coach confirms what was actually saved.
-  const applied = planChange ? apply(edits) ?? apply(parsePlanEdits(userText)) : null;
-  const plan = applied?.edited ?? body.plan;
-
+  let checkMs = 0;
+  const messages = await convertToModelMessages(body.messages.slice(-16));
   // Explanations (form, splits, why) need room; everyday replies stay short.
-  return streamText({
+  const maxOutputTokens = asksForDetail(userText) ? 450 : 260;
+  const reply = (planChange: boolean, applied: ReturnType<typeof apply>, signal: AbortSignal) => streamText({
     model,
-    ...localGenerationOptions(req.signal),
-    system: buildCoachSystem({ ...body, plan }, planChange, applied?.saved),
-    messages: await convertToModelMessages(body.messages.slice(-16)),
-    maxOutputTokens: asksForDetail(userText) ? 450 : 260,
+    ...localGenerationOptions(signal),
+    system: buildCoachSystem({ ...body, plan: applied?.edited ?? body.plan }, planChange, applied?.saved),
+    messages,
+    maxOutputTokens,
+    // A dropped draft ends in an abort; that isn't a failure worth logging.
+    onError: ({ error }) => { if (!signal.aborted) console.error("coach reply failed", error); },
     // One line per message so slow or odd replies can be traced in the runtime logs (no message text).
-    onFinish: ({ text, usage }) => console.log(JSON.stringify({ coach: body.profile.coachId, planChange, edits: applied?.edits.length ?? 0, checkMs: checkedMs, totalMs: Date.now() - started, words: text.split(/\s+/).filter(Boolean).length, outputTokens: usage.outputTokens })),
-  }).toUIMessageStreamResponse({
+    onFinish: ({ text, usage }) => console.log(JSON.stringify({ coach: body.profile.coachId, planChange, edits: applied?.edits.length ?? 0, checkMs, totalMs: Date.now() - started, words: text.split(/\s+/).filter(Boolean).length, outputTokens: usage.outputTokens })),
+  });
+  const respond = (result: ReturnType<typeof reply>, headers?: HeadersInit) => result.toUIMessageStreamResponse({
     sendReasoning: false,
-    headers: planChange ? header(applied) : undefined,
+    headers,
     onError: (error) => { console.error("coach reply failed", error); return "Your coach can’t reply right now. Try again in a few minutes."; },
   });
+
+  // Most messages aren't plan changes, so the reply starts alongside the plan check instead of after it.
+  // When the check finds a change, that draft is dropped and the reply is written around the saved edit.
+  const draftStop = new AbortController();
+  const draft = reply(false, null, AbortSignal.any([req.signal, draftStop.signal]));
+  const { planChange, edits } = await planRequest(getModel("fast") ?? model, userText, body.plan, goalOf(body), today, req.signal);
+  checkMs = Date.now() - started;
+  if (!planChange) return respond(draft);
+  draftStop.abort();
+  // The edit is applied before the reply so the coach confirms what was actually saved.
+  const applied = apply(edits) ?? apply(parsePlanEdits(userText));
+  return respond(reply(true, applied, req.signal), header(applied));
 }
