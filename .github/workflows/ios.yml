@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 35
     env:
       UPLOAD: ${{ startsWith(github.ref, 'refs/tags/testflight-') || (github.event_name == 'workflow_dispatch' && inputs.upload) }}
