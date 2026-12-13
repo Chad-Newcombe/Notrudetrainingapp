@@ -89,8 +89,10 @@ export function Onboarding() {
     setStep("reading");
     setFound(null);
     try {
-      const next = useSample ? sampleRuns() : await readRuns(setFound);
-      setRuns(next); setSample(useSample); setFound(next.length);
+      // Dev only: a tester's real export, put in localStorage by hand, stands in for the sample runs.
+      const testRuns = process.env.NODE_ENV !== "production" ? localStorage.getItem("notrude-test-runs") : null;
+      const next = useSample ? (testRuns ? JSON.parse(testRuns) as RunSummary[] : sampleRuns()) : await readRuns(setFound);
+      setRuns(next); setSample(useSample && !testRuns); setFound(next.length);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Couldn’t read Apple Health.");
       setStep("connect");

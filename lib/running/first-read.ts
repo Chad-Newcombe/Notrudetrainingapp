@@ -32,9 +32,13 @@ export function weeklyMiles(runs: RunSummary[], now: Date, weeks = 8): number[] 
 
 /** What the first look at someone's runs says, and how sure we are about each part. */
 export function firstRead(allRuns: RunSummary[], now = new Date()): FirstRead {
-  const runs = usableRuns(allRuns).filter((run) => Date.parse(run.startedAt) >= weekStart(now, 8).getTime());
+  const usable = usableRuns(allRuns);
+  const since = (weeks: number) => usable.filter((run) => Date.parse(run.startedAt) >= weekStart(now, weeks).getTime());
+  // The last 8 weeks, or the last 26 when the recent weeks hold too few runs to read (a quiet patch, a break).
+  const window = since(8).length >= 8 ? 8 : 26;
+  const runs = since(window);
   const oldest = runs.reduce((min, run) => Math.min(min, Date.parse(run.startedAt)), now.getTime());
-  const weeksOfHistory = runs.length ? Math.min(8, Math.max(1, Math.ceil((now.getTime() - oldest) / (7 * DAY)))) : 0;
+  const weeksOfHistory = runs.length ? Math.min(window, Math.max(1, Math.ceil((now.getTime() - oldest) / (7 * DAY)))) : 0;
   const dayCounts = Array.from({ length: 7 }, (_, d) => runs.filter((run) => mondayIndex(new Date(run.startedAt)) === d).length);
   const heartRuns = runs.filter((run) => run.hrThirds);
   const findings: Finding[] = [];

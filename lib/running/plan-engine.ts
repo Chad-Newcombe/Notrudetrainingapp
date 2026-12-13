@@ -35,9 +35,12 @@ const milesText = (miles: number) => `${miles} ${miles === 1 ? "mile" : "miles"}
 export function buildRunningWeek(allRuns: RunSummary[], goal: RunningGoal, now = new Date()): TrainingPlan {
   const runs = usableRuns(allRuns);
   const read = firstRead(runs, now);
-  const recent = weeklyMiles(runs, now, 4).filter((miles) => miles > 0);
+  // Their usual week comes from the last 4 weeks, or from every week they ran in when the read reached further back.
+  const lookback = read.weeksOfHistory > 8 ? read.weeksOfHistory : 4;
+  const recent = weeklyMiles(runs, now, lookback).filter((miles) => miles > 0);
   const usual = recent.length ? [...recent].sort((a, b) => a - b)[Math.floor(recent.length / 2)]! : 9;
-  const perWeek = read.weeksOfHistory ? Math.round(read.runsFound / read.weeksOfHistory) : 3;
+  // Over a longer look back, runs per week they ran, so weeks off don't shrink the week they're used to.
+  const perWeek = lookback > 4 && recent.length ? Math.round(read.runsFound / recent.length) : read.weeksOfHistory ? Math.round(read.runsFound / read.weeksOfHistory) : 3;
   const count = Math.min(5, Math.max(2, goal === "comeback" ? perWeek - 1 : perWeek));
   // A comeback starts lower; nobody's first week is bigger than their usual.
   const total = goal === "comeback" ? usual * 0.8 : usual;
@@ -56,8 +59,8 @@ export function buildRunningWeek(allRuns: RunSummary[], goal: RunningGoal, now =
     ? chosen.find((d) => d !== longDay && Math.abs(d - longDay) > 1 && Math.abs(d - longDay) < 6)
     : undefined;
 
-  // The long run follows their own recent long runs (each week's longest), within 30 to 50% of the week.
-  const weekLongs = [0, 1, 2, 3].map((w) => {
+  // The long run follows their own long runs over the same weeks (each week's longest), within 30 to 50% of the week.
+  const weekLongs = Array.from({ length: lookback }, (_, w) => w).map((w) => {
     const to = new Date(now); to.setHours(0, 0, 0, 0); to.setDate(to.getDate() - ((to.getDay() + 6) % 7) - 7 * w);
     const from = to.getTime() - 7 * 86_400_000;
     return Math.max(0, ...runs.filter((run) => { const t = Date.parse(run.startedAt); return t >= from && t < to.getTime(); }).map((run) => run.distanceM / 1609.344));

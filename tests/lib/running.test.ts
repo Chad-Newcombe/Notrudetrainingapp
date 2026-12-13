@@ -28,6 +28,15 @@ describe("first read", () => {
     expect(read.heartRateAvailable).toBe(false);
   });
 
+  it("reaches back further when the last eight weeks are quiet", () => {
+    const later = new Date(now.getTime() + 12 * 7 * 86_400_000); // twelve weeks off since the sample history
+    const read = firstRead(runs, later);
+    expect(read.runsFound).toBe(23);
+    expect(read.weeksOfHistory).toBeGreaterThan(8);
+    expect(read.findings[1]!.confidence).toBe("solid");
+    expect(firstRead(runs.slice(0, 2), later).weeksOfHistory).toBeGreaterThan(8);
+  });
+
   it("handles no runs", () => {
     expect(firstRead([], now)).toMatchObject({ runsFound: 0, findings: [] });
     expect(weeklyMiles([], now, 3)).toEqual([0, 0, 0]);
@@ -63,6 +72,16 @@ describe("plan engine", () => {
     expect(miles("consistency")).toBeLessThanOrEqual(usual + 1);
     expect(miles("comeback")).toBeLessThan(miles("consistency"));
     expect(buildRunningWeek(runs, "none", now).sessions.some((s) => s.intensity === "hard")).toBe(false);
+  });
+
+  it("sizes a week after a break from the weeks they ran, not a default", () => {
+    const later = new Date(now.getTime() + 12 * 7 * 86_400_000);
+    const plan = buildRunningWeek(runs, "comeback", later);
+    const miles = plan.sessions.reduce((sum, s) => sum + Number(s.title.match(/([\d.]+) mi/)![1]), 0);
+    expect(plan.sessions).toHaveLength(2); // three runs a week, one fewer on a comeback
+    expect(miles).toBeGreaterThan(5);
+    expect(miles).toBeLessThan(14); // under their usual ~15-mile week
+    expect(plan.sessions.some((s) => s.intensity === "hard")).toBe(false);
   });
 
   it("builds a gentle starter week with no history", () => {
