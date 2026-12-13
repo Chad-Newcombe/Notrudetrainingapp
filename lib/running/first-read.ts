@@ -76,5 +76,5 @@ export function firstRead(allRuns: RunSummary[], now = new Date()): FirstRead {
       : { id: "longRunHeart", text: "On longer runs, your heart rate holds steady to the finish.", detail: longHeart.length < 4 ? "We'll know more after a few more runs." : undefined, confidence: longHeart.length >= 4 ? "solid" : "early" });
   }
 
-  return { runsFound: runs.length, weeksOfHistory, heartRateAvailable: heartRuns.length > 0, findings, weeklyMiles: weeklyMiles(runs, now), dayCounts, easyPace };
+  return { runsFound: runs.length, weeksOfHistory, heartRateAvailable: heartRuns.length > 0, findings, weeklyMiles: weeklyMiles(runs, now), dayCounts, easyPace, easyMedian: median(easy) };
 }

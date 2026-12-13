@@ -34,6 +34,8 @@ export type FirstRead = {
   dayCounts: number[];
   /** Easy pace range in seconds per mile, slowest last. */
   easyPace?: [number, number];
+  /** Typical easy pace in seconds per mile, the one the finding names. */
+  easyMedian?: number;
 };
 
 export type Feel = "good" | "tired" | "off" | "sore" | "pain" | "busy";

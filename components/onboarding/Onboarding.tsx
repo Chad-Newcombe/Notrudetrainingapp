@@ -8,15 +8,16 @@ import { useEffect, useState, type ReactNode } from "react";
 import { forgetAccount, useAccount } from "@/components/account/AccountProvider";
 import { CoachAvatar } from "@/components/coach/CoachAvatar";
 import { Button } from "@/components/ui/Button";
+import { Seg } from "@/components/te/Display";
 import { ProgressDots } from "@/components/ui/ProgressDots";
 import { nativeSignInBody } from "@/lib/account/native-sign-in";
 import { COACH_PRESETS, getCoach } from "@/lib/coaches/presets";
 import { DAY_LABELS, raceCountdown } from "@/lib/dates";
 import { appleHealthAvailable, readRuns } from "@/lib/health/runs";
-import { firstRead } from "@/lib/running/first-read";
+import { firstRead, formatPace } from "@/lib/running/first-read";
 import { buildRunningWeek, goalText } from "@/lib/running/plan-engine";
 import { sampleRuns } from "@/lib/running/sample";
-import type { RunSummary, RunningGoal } from "@/lib/running/types";
+import type { FirstRead, RunSummary, RunningGoal } from "@/lib/running/types";
 import { saveProfile, savePlan } from "@/lib/store";
 import { saveRunning } from "@/lib/store/running";
 import type { CoachId, TrainingPlan, UserProfile } from "@/lib/types";
@@ -51,6 +52,49 @@ function Screen({ step, eyebrow, title, intro, children, footer, center = false 
 const TextLink = ({ children, onClick, href }: { children: ReactNode; onClick?: () => void; href?: string }) => href
   ? <a href={href} className="py-2 text-center text-[15px] text-[var(--app-text-2)]">{children}</a>
   : <button type="button" onClick={onClick} className="py-2 text-center text-[15px] text-[var(--app-text-2)]">{children}</button>;
+
+/** The first read as one display: miles per week, how often and when they run, and their easy pace. */
+function ReadPanel({ read }: { read: FirstRead }) {
+  const weeks = read.weeklyMiles;
+  const peak = Math.max(1, ...weeks);
+  const perWeek = read.weeksOfHistory ? Math.max(1, Math.round(read.runsFound / read.weeksOfHistory)) : 0;
+  return (
+    <section className="te-display flex flex-col gap-4" aria-label="Your first read">
+      <div className="flex items-center justify-between">
+        <span className="te-flag" data-on>{read.runsFound} RUNS</span>
+        <span className="te-flag" style={{ color: "var(--te-lcd-on)" }}>LAST {read.weeksOfHistory} {read.weeksOfHistory === 1 ? "WEEK" : "WEEKS"}</span>
+      </div>
+      <div>
+        <div role="img" aria-label={`Miles per week, last ${weeks.length} weeks, oldest first: ${weeks.join(", ")}`} className="grid h-[72px] items-end gap-1.5" style={{ gridTemplateColumns: `repeat(${weeks.length}, 1fr)` }}>
+          {weeks.map((miles, i) => (
+            <div key={i} className="flex h-full flex-col items-center justify-end gap-1">
+              <span className="te-flag h-3 leading-3" style={{ color: "var(--te-lcd-on)" }}>{miles ? Math.round(miles) : ""}</span>
+              <span className="te-bar relative w-full flex-1 bg-[var(--te-lcd-ghost)]">
+                <span className="absolute inset-x-0 bottom-0" style={{ height: `${(miles / peak) * 100}%`, background: i === weeks.length - 1 ? "var(--te-lcd-amber)" : "var(--te-blue)" }} />
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-1.5 flex justify-between"><span className="te-flag" style={{ color: "var(--te-lcd-muted)" }}>{weeks.length} WKS AGO</span><span className="te-flag" data-on>MILES / WEEK</span><span className="te-flag" style={{ color: "var(--te-lcd-muted)" }}>LAST WK</span></div>
+      </div>
+      <div className="flex items-end justify-between gap-4 border-t border-[var(--te-lcd-ghost)] pt-3">
+        <span className="flex items-end gap-2"><Seg text={String(perWeek)} size={36} /><span className="te-flag pb-1" data-on>RUNS<br />/ WEEK</span></span>
+        {read.easyMedian ? <span className="flex items-end gap-2"><Seg text={formatPace(read.easyMedian)} size={36} /><span className="te-flag pb-1" data-on>EASY<br />/ MI</span></span> : null}
+      </div>
+      <div role="img" aria-label={`Runs by weekday, Monday first: ${read.dayCounts.join(", ")}`} className="grid grid-cols-7 gap-1.5">
+        {read.dayCounts.map((count, d) => {
+          const share = read.weeksOfHistory ? count / read.weeksOfHistory : 0;
+          return (
+            <span key={d} className="flex flex-col items-center gap-1">
+              <span className="h-3 w-full" style={{ background: count ? "var(--te-blue)" : "var(--te-lcd-ghost)", opacity: count ? Math.max(0.35, Math.min(1, share * 1.6)) : 1 }} />
+              <span className="te-flag" style={{ color: count ? "var(--te-lcd-on)" : "var(--te-lcd-muted)" }}>{DAY_LABELS[d]!.slice(0, 1)}</span>
+            </span>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 const Tag = ({ solid }: { solid: boolean }) => <span className={`tag ${solid ? "" : "tag-early"}`}>{solid ? "Solid" : "Early read"}</span>;
 
@@ -193,15 +237,16 @@ export function Onboarding() {
 
   if (step === "read") return (
     <Screen step={step} title="Here’s what we noticed" footer={<Button className="w-full" onClick={() => setStep("goal")}>Continue</Button>}>
-      <div className="flex flex-col gap-2.5">
+      <ReadPanel read={read} />
+      <ul className="flex flex-col">
         {read.findings.map((finding) => (
-          <article key={finding.id} className="flex flex-col items-start gap-2 te-card p-4">
-            <Tag solid={finding.confidence === "solid"} />
+          <li key={finding.id} className="flex flex-col items-start gap-1.5 border-b border-[var(--app-line)] py-3.5 first:pt-0">
             <p className="text-base text-[var(--app-text)]">{finding.text}</p>
             {finding.detail ? <p className="text-sm text-[var(--app-muted)]">{finding.detail}</p> : null}
-          </article>
+            <Tag solid={finding.confidence === "solid"} />
+          </li>
         ))}
-      </div>
+      </ul>
       <p className="text-[13px] text-[var(--app-muted)]">A running profile, not a medical assessment.{sample ? " These are sample runs." : ""}</p>
     </Screen>
   );
