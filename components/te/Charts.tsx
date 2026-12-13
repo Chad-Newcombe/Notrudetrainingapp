@@ -36,7 +36,7 @@ export function MilesTrend({ history, soFar, planned, low, high }: { history: nu
   const b0 = x(history.length - 4), b1 = x(history.length - 1);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={`Weekly miles, last ${history.length} weeks: ${history.join(", ")}. This week ${soFar} so far of ${planned} planned.`}>
-      <rect x="0" y={y(high)} width={W} height={Math.max(1, y(low) - y(high))} fill="#1f1f22" />
+      <rect x="0" y={y(high)} width={W} height={Math.max(1, y(low) - y(high))} fill="var(--te-lcd-band)" />
       <path d={`M${b0},${top - 4} V${top - 10} H${b1} V${top - 4}`} fill="none" stroke="var(--te-lcd-on)" strokeWidth="1.5" />
       <path d={line} fill="none" stroke="var(--te-blue)" strokeWidth="2" strokeLinejoin="miter" />
       <path d={`M${x(history.length - 1)},${y(history.at(-1)!)} L${x(pts.length - 1)},${y(planned)}`} fill="none" stroke="var(--te-blue)" strokeWidth="2" strokeDasharray="3 3" />

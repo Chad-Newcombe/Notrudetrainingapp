@@ -484,7 +484,8 @@ html.boot-on .boot { display: block; }
   --te-key-light: #e4e2dd; --te-key-dark: #1e1e1f;
   --te-signal: #ff5a1f; --te-signal-deep: #d8430f;
   --te-ink: #2b2b2b; --te-ink-reverse: #f2f1ed;
-  --te-lcd-bg: #0d0d0e; --te-lcd-on: #ffffff; --te-lcd-amber: #ff7a2e; --te-lcd-ghost: #1c1c1e;
+  /* Light chassis gets a reflective grey LCD with dark segments; the black glass is the dark edition's. */
+  --te-lcd-bg: #c6c8bf; --te-lcd-on: #18181a; --te-lcd-amber: #c2410c; --te-lcd-ghost: #b4b6ad; --te-lcd-muted: #63655e; --te-lcd-band: #b9bcb2; --te-lcd-inset: rgba(0,0,0,.22);
   --te-led-red: #ff3b30;
   --te-label: var(--te-ink); --te-highlight: rgba(255,255,255,.5);
   --te-font-label: var(--font-jost), var(--font-display);
@@ -492,11 +493,13 @@ html.boot-on .boot { display: block; }
 html[data-appearance="dark"] {
   --te-chassis: #2a2a2c; --te-chassis-light: #333336; --te-chassis-shade: #1d1d1f;
   --te-label: var(--te-ink-reverse); --te-highlight: rgba(255,255,255,.12);
+  --te-lcd-bg: #0d0d0e; --te-lcd-on: #ffffff; --te-lcd-amber: #ff7a2e; --te-lcd-ghost: #1c1c1e; --te-lcd-muted: #77777b; --te-lcd-band: #1f1f22; --te-lcd-inset: rgba(0,0,0,.8);
 }
 @media (prefers-color-scheme: dark) {
   html[data-appearance="system"] {
     --te-chassis: #2a2a2c; --te-chassis-light: #333336; --te-chassis-shade: #1d1d1f;
     --te-label: var(--te-ink-reverse); --te-highlight: rgba(255,255,255,.12);
+  --te-lcd-bg: #0d0d0e; --te-lcd-on: #ffffff; --te-lcd-amber: #ff7a2e; --te-lcd-ghost: #1c1c1e; --te-lcd-muted: #77777b; --te-lcd-band: #1f1f22; --te-lcd-inset: rgba(0,0,0,.8);
   }
 }
 .te-label { font-family: var(--te-font-label); font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--te-label); }
@@ -521,7 +524,7 @@ html[data-appearance="dark"] {
 
 /* Display: recessed black glass, inner shadow at the bezel, one faint diagonal reflection. */
 .te-display { position: relative; overflow: hidden; border-radius: 6px; padding: 12px 14px; background: var(--te-lcd-bg);
-  box-shadow: inset 0 2px 6px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.04), 0 1px 0 var(--te-highlight); }
+  box-shadow: inset 0 2px 6px var(--te-lcd-inset), inset 0 0 0 1px rgba(255,255,255,.04), 0 1px 0 var(--te-highlight); }
 .te-display::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.05) 44%, transparent 52%); }
 .te-seg { position: relative; display: inline-block; line-height: 1; white-space: pre; }
 .te-seg-ghost { color: var(--te-lcd-ghost); }

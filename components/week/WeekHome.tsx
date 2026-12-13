@@ -115,14 +115,14 @@ export function WeekHome({ profile, plan, logs, reload }: Props) {
                 {/* Miles sit in a row of their own above the track, so they never land on the unlit segments. */}
                 <span className="te-flag h-3 leading-3" style={{ color: done ? kindColor(parts(session!.title).kind) : "var(--te-lcd-on)" }}>{miles || ""}</span>
                 <span className="te-bar relative h-[56px] w-full bg-[var(--te-lcd-ghost)]">
-                  <span className="absolute inset-x-0 bottom-0" style={{ height, background: done ? kindColor(parts(session!.title).kind) : missed ? "#3a3a3d" : "#77777b" }} />
+                  <span className="absolute inset-x-0 bottom-0" style={{ height, background: session ? kindColor(parts(session.title).kind) : "transparent", opacity: done ? 1 : missed ? 0.15 : 0.45 }} />
                 </span>
-                <span className="te-flag" data-on={d === today || undefined} style={d === today ? undefined : { color: "#6a6a6e" }}>{label.slice(0, 1)}</span>
+                <span className="te-flag" data-on={d === today || undefined} style={d === today ? undefined : { color: "var(--te-lcd-muted)" }}>{label.slice(0, 1)}</span>
               </div>
             );
           })}
         </div>
-        <div className="flex gap-3">{[...new Set([...plan.sessions].sort((a, b) => a.dayIndex - b.dayIndex).map((s) => parts(s.title).kind))].map((k) => <span key={k} className="te-flag uppercase" style={{ color: kindColor(k) }}>■ {k.replace(/ run$/, "")}</span>)}</div>
+        <div className="flex gap-3">{[...new Set([...plan.sessions].sort((a, b) => a.dayIndex - b.dayIndex).map((s) => parts(s.title).kind))].map((k) => <span key={k} className="te-flag uppercase" style={{ color: "var(--te-lcd-on)" }}><span style={{ color: kindColor(k) }}>■</span> {k.replace(/ run$/, "")}</span>)}</div>
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-3">
             <RunRing done={doneRuns.length} slices={[...plan.sessions].sort((a, b) => a.dayIndex - b.dayIndex).map((s) => ({ kind: parts(s.title).kind, state: logged(s.id) ? "done" : today != null && s.dayIndex < today ? "missed" : "upcoming" }))} />
@@ -228,13 +228,13 @@ export function WeekHome({ profile, plan, logs, reload }: Props) {
 /** Is this week normal for me: six weeks of miles, a bracket over the usual range, and this week's run and plan. */
 function LoadBand({ load }: { load: WeekLoad }) {
   return (
-    <div className="flex flex-col gap-1.5 border-t border-[#2a2a2d] pt-3">
+    <div className="flex flex-col gap-1.5 border-t border-[var(--te-lcd-ghost)] pt-3">
       <div className="flex items-baseline justify-between gap-3">
         <span className="te-flag" data-on>VS YOUR USUAL</span>
         <span className="te-flag uppercase" style={{ color: "var(--te-lcd-on)" }}>{load.word}</span>
       </div>
       <MilesTrend history={load.history} soFar={load.soFar} planned={load.planned} low={load.low} high={load.high} />
-      <p className="te-flag flex flex-wrap items-center gap-x-1.5" style={{ color: "#8a8a8e" }}>
+      <p className="te-flag flex flex-wrap items-center gap-x-1.5" style={{ color: "var(--te-lcd-muted)" }}>
         <svg width="14" height="6" aria-hidden><path d="M1 6V1H13V6" fill="none" stroke="var(--te-lcd-on)" strokeWidth="1.5" /></svg>USUAL {load.low}–{load.high} MI
         <span>·</span><span style={{ color: "var(--te-lcd-amber)" }}>■</span>SO FAR {load.soFar}
         <span>·</span><span style={{ color: "var(--te-lcd-on)" }}>□</span>PLAN {load.planned}
