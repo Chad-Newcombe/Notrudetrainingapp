@@ -37,6 +37,7 @@ export default function MorePage() {
       <section aria-labelledby="account-heading" className="flex flex-col gap-2">
         <h2 id="account-heading" className="eyebrow">Account</h2>
         <Tile href="/account" label={user ? "Signed in" : "Not signed in"} value={user ? "Your account" : "Sign in"} detail={user ? user.email : "Keep your week and runs on every device"} />
+        <Tile href="/privacy" label="Privacy" value="Privacy policy" detail="What we collect, who handles it, how to delete it" />
       </section>
 
       <EmailSettings />

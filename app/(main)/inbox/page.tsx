@@ -1,5 +1,6 @@
 "use client";
 
+import { AiConsent } from "@/components/coach/AiConsent";
 import { InboxView } from "@/components/inbox/InboxView";
 import { useNotrudeStore } from "@/lib/hooks/useNotrudeStore";
 
@@ -8,8 +9,10 @@ export default function InboxPage() {
   if (!profile) return null;
 
   return (
-    <main className="bg-[var(--canvas-soft)] px-6 pb-8 pt-4">
-      <InboxView profile={profile} />
-    </main>
+    <AiConsent>
+      <main className="bg-[var(--canvas-soft)] px-6 pb-8 pt-4">
+        <InboxView profile={profile} />
+      </main>
+    </AiConsent>
   );
 }

@@ -30,6 +30,8 @@ export type UserProfile = {
   trackWeight: boolean;
   coachId: CoachId;
   appearance?: AppearanceMode;
+  /** When they agreed to coach chats going to Anthropic. No chat until this is set. */
+  aiConsentAt?: string;
   createdAt: string;
 };
 

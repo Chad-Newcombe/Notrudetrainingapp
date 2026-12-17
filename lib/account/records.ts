@@ -78,6 +78,7 @@ const profile = z.object({
   trackWeight: z.boolean(),
   coachId: coach.optional(),
   appearance: z.enum(["system", "light", "dark"]).optional(),
+  aiConsentAt: stamp.optional(),
   createdAt: stamp,
 });
 const plan = z.object({

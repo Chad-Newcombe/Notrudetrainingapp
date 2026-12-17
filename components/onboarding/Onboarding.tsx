@@ -203,8 +203,9 @@ export function Onboarding() {
       </div>
       <div className="bg-[var(--app-selected)] p-4 text-[15px] text-[#161514]">
         <p className="text-[0.7rem] font-semibold uppercase tracking-[0.08em]">What we never do</p>
-        <p className="mt-2">Sell or share your data. Delete everything any time.</p>
+        <p className="mt-2">Sell your data or use it for ads. You can delete everything any time.</p>
       </div>
+      <p className="text-[15px] text-[var(--app-text-2)]">Coach chats are answered by Anthropic’s AI, using your training details. <a href="/privacy" target="_blank" className="font-semibold underline underline-offset-4">How we handle your data</a></p>
       {why ? <p className="text-[15px] text-[var(--app-text-2)]">Apple Health is where your watch already sends your runs, so there&apos;s nothing new to set up. We only read; we never write to it.</p> : null}
       {!native ? <p className="text-[15px] text-[var(--app-muted)]">{Capacitor.isNativePlatform()
         ? "This version of the app can't reach Apple Health. Update from TestFlight to use your own runs, or look around with sample runs for now."
@@ -285,7 +286,7 @@ export function Onboarding() {
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-[var(--app-text)]">Password
         <input type="password" autoComplete="new-password" minLength={10} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="10 or more characters" className="tactile-input px-4 py-3.5 text-base font-normal" />
       </label>
-      <p className="text-[13px] text-[var(--app-muted)]">No newsletter. We email only when something in your training needs it.</p>
+      <p className="text-[13px] text-[var(--app-muted)]">No newsletter. We email only when something in your training needs it. <a href="/privacy" target="_blank" className="font-semibold underline underline-offset-4">Privacy policy</a></p>
       {error ? <p role="alert" className="text-[15px] text-[var(--app-pro)]">{error}</p> : null}
     </Screen>
   );

@@ -142,6 +142,7 @@ export default function AccountPage() {
           </button>
         </form>
       )}
+      <p className="text-sm text-[var(--app-muted)]"><a href="/privacy" className="font-semibold underline underline-offset-4">Privacy policy</a></p>
       {status && <p role="status" className="text-sm">{status}</p>}
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
     </main>
