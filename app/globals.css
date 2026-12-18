@@ -130,7 +130,7 @@ html[data-coach="riff"] {
   --app-selected: #d9d1f2;
   --app-solid: #d3dce4;
   --app-tag-text: #161514;
-  --coach-mark-bg: #161514;
+  --coach-glow: 0%;
   --app-pro: #c8372d;
   --app-complete: #2f7b64;
   --radius-pill: 0px;
@@ -181,7 +181,7 @@ html[data-appearance="dark"],
   --app-selected: #d9d1f2;
   --app-solid: #d3dce4;
   --app-pro: #ff6b5e;
-  --coach-mark-bg: #050505;
+  --coach-glow: 30%;
   --app-complete: #75c8a8;
 }
 
@@ -200,7 +200,7 @@ html[data-appearance="dark"],
   --app-selected: #d9d1f2;
   --app-solid: #d3dce4;
   --app-pro: #ff6b5e;
-  --coach-mark-bg: #050505;
+  --coach-glow: 30%;
   --app-complete: #75c8a8;
   }
 }
@@ -355,11 +355,14 @@ summary { -webkit-tap-highlight-color: transparent; }
   a { transition: none !important; }
 }
 
-/* Coach marks: a flat square with the coach's shape. In dark mode the square lifts off the canvas. */
-.coach-mark { display: inline-block; }
-.coach-mark[data-replying] .coach-mark-shape { animation: coach-mark-think 1.1s ease-in-out infinite; }
-@keyframes coach-mark-think { 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .coach-mark-shape { animation: none !important; } }
+.coach-mark {
+  display: inline-block;
+  vertical-align: middle;
+  background: radial-gradient(closest-side, color-mix(in srgb, currentColor var(--coach-glow), transparent), transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-mark[data-replying] { filter: drop-shadow(0 0 3px currentColor); }
+}
 
 /* Bento home: dark dot grid lit by the leading coach, swipe pages that tilt away, and a floating orb. */
 /* Dark is the default; the light version swaps these tokens. Coach tones come in from inline vars. */
