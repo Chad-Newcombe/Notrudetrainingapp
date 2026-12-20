@@ -9,7 +9,41 @@ export function storageScope(): string {
 }
 
 export function setStorageAccount(userId: string | null) {
+  if (userId !== accountId) loaded.clear();
   accountId = userId;
+}
+
+// Account data already loaded in this visit, by query, so moving between screens doesn't download it again.
+// Saving drops what it touched; coming back to the app drops everything, since another device may have changed it.
+const loaded = new Map<string, Promise<unknown>>();
+const KEPT = new Set<string>(["meta", "logs", "coachRelationships"] satisfies Collection[]);
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loaded.clear(); });
+
+function forget(body: unknown) {
+  const { record, records, collection, key } = body as { record?: StoredRecord; records?: { collection: string; key: string }[]; collection?: string; key?: string };
+  for (const changed of records ?? [record ?? { collection, key }]) {
+    loaded.delete(`?${new URLSearchParams({ collection: changed.collection! })}`);
+    loaded.delete(`?${new URLSearchParams({ collection: changed.collection!, key: changed.key! })}`);
+  }
+}
+
+async function accountRead<T>(query: Record<string, string>): Promise<T[]> {
+  const path = `?${new URLSearchParams(query)}`;
+  // Chats (another device may have closed one) and health connections (the server writes them) are always read fresh.
+  if (!KEPT.has(query.collection!)) return (await accountRequest<{ values: T[] }>(path)).values;
+  let request = loaded.get(path) as Promise<{ values: T[] }> | undefined;
+  if (!request) {
+    request = accountRequest<{ values: T[] }>(path);
+    loaded.set(path, request);
+    request.catch(() => { if (loaded.get(path) === request) loaded.delete(path); });
+  }
+  return structuredClone((await request).values); // a copy, so a screen can't change what the next one gets
+}
+
+async function accountWrite<T>(body: unknown): Promise<T> {
+  // Before and after: a read that starts while the save is under way may still see the old value.
+  forget(body);
+  try { return await accountRequest<T>("", body); } finally { forget(body); }
 }
 
 export class AccountStorageError extends Error {
@@ -39,16 +73,14 @@ type Value<C extends Collection> = NotrudeSchema[C]["value"];
 
 export async function readRecord<C extends Collection>(collection: C, key: NotrudeSchema[C]["key"]): Promise<Value<C> | undefined> {
   if (accountId) {
-    const query = new URLSearchParams({ collection, key });
-    return (await accountRequest<{ values: Value<C>[] }>(`?${query}`)).values[0];
+    return (await accountRead<Value<C>>({ collection, key }))[0];
   }
   return (await getDb()).get(collection, key);
 }
 
 export async function readRecords<C extends Collection>(collection: C): Promise<Value<C>[]> {
   if (accountId) {
-    const query = new URLSearchParams({ collection });
-    return (await accountRequest<{ values: Value<C>[] }>(`?${query}`)).values;
+    return accountRead<Value<C>>({ collection });
   }
   return (await getDb()).getAll(collection);
 }
@@ -61,7 +93,7 @@ export async function writeRecord<C extends Collection>(
     return;
   }
   if (accountId) {
-    await accountRequest("", { action: "put", record: { collection, key, value } });
+    await accountWrite({ action: "put", record: { collection, key, value } });
     return;
   }
   const db = await getDb();
@@ -70,7 +102,7 @@ export async function writeRecord<C extends Collection>(
 
 export async function deleteRecord<C extends Collection>(collection: C, key: NotrudeSchema[C]["key"]): Promise<void> {
   if (accountId) {
-    await accountRequest("", { action: "delete", collection, key });
+    await accountWrite({ action: "delete", collection, key });
     return;
   }
   await (await getDb()).delete(collection, key);
@@ -92,7 +124,7 @@ async function putRecords(records: StoredRecord[], migration = false): Promise<b
   if (parsed.some((record) => !record)) throw new Error("A record could not be saved.");
   if (parsed.length === 0) return false;
   if (accountId) {
-    const result = await accountRequest<{ migrated?: boolean }>("", {
+    const result = await accountWrite<{ migrated?: boolean }>({
       action: migration ? "migrateLegacyChat" : "putMany", records: parsed,
     });
     return migration ? result.migrated === true : true;
@@ -124,7 +156,7 @@ async function putRecords(records: StoredRecord[], migration = false): Promise<b
 export async function saveConversation(messages: ChatMessage[]) {
   if (accountId) {
     const records = messages.slice(-30).map((value) => ({ collection: "chat", key: value.id, value }));
-    await accountRequest("", { action: "mergeChat", records });
+    await accountWrite({ action: "mergeChat", records });
     return;
   }
   const db = await getDb();
@@ -164,5 +196,5 @@ export async function guestRecords(): Promise<StoredRecord[]> {
 
 export async function importGuestData(records: StoredRecord[]) {
   if (!accountId) throw new Error("Sign in before importing device data.");
-  await accountRequest("", { action: "import", records });
+  await accountWrite({ action: "import", records });
 }
