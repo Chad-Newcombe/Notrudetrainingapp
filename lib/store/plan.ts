@@ -26,5 +26,7 @@ export async function savePlan(plan: TrainingPlan): Promise<void> {
       .slice(-PLAN_HISTORY_LIMIT);
     await writeRecord("meta", HISTORY_KEY, next);
   }
-  await writeRecord("meta", PLAN_KEY, plan);
+  // An edit keeps the week's own start; a week planned before we recorded one stays unmarked.
+  const createdAt = plan.createdAt ?? (current?.weekStartIso === plan.weekStartIso ? current.createdAt : new Date().toISOString());
+  await writeRecord("meta", PLAN_KEY, createdAt ? { ...plan, createdAt } : plan);
 }

@@ -49,6 +49,8 @@ export type TrainingPlan = {
   weekStartIso: string;
   sessions: PlanSession[];
   generatedFromGoal: string;
+  /** When this week was first planned. Runs on earlier days were never planned, so they can't be missed. */
+  createdAt?: string;
 };
 
 export type WorkoutLog = {

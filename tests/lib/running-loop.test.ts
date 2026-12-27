@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyChanges, checkInReply, logsFromRuns, sessionDate, signals, undoAdjustment, weekLoad } from "@/lib/running/loop";
+import { applyChanges, checkInReply, logsFromRuns, sessionDate, signals, undoAdjustment, weekLoad, weekMiles } from "@/lib/running/loop";
 import { buildRunningWeek } from "@/lib/running/plan-engine";
 import { sampleRuns } from "@/lib/running/sample";
 import { METERS_PER_MILE, type RunSummary, type RunningRecord } from "@/lib/running/types";
@@ -44,6 +44,20 @@ describe("running loop", () => {
     expect(missed).toMatchObject({ level: "note", text: "Noted. The plan's still here when you're ready." });
   });
 
+  it("never calls a run missed when it fell before the week was planned", () => {
+    const joined = { ...plan, createdAt: at(4).toISOString() }; // planned on Friday, after Tuesday's and Thursday's runs
+    expect(signals(record(history), joined, [], at(5)).some((s) => s.id.startsWith("missed"))).toBe(false);
+  });
+
+  it("counts a run logged by hand at its planned miles, and a recorded one only once", () => {
+    const tue = plan.sessions.find((s) => s.dayIndex === 1)!;
+    const planned = Number(tue.title.match(/([\d.]+) mi/)![1]);
+    const byHand = [{ id: "h", sessionId: tue.id, status: "completed" as const, completedAt: at(1).toISOString() }];
+    expect(weekMiles(plan, byHand, history)).toBe(planned);
+    expect(weekMiles(plan, byHand, [...history, run(at(1), 4)])).toBe(4);
+    expect(weekMiles(plan, [{ ...byHand[0]!, status: "skipped" as const }], history)).toBe(0);
+  });
+
   it("swaps the next hard run for an easy one when sore, and pauses hard runs on pain", () => {
     const sore = checkInReply({ feel: "sore", bodyPart: "calf" }, plan, [], monday);
     expect(sore.text).toBe("I swapped your tempo run for an easy run because your calf is tight. You're still on track.");
@@ -72,12 +86,12 @@ describe("weekLoad", () => {
   const history = [run("2026-11-03", 8), run("2026-11-10", 10), run("2026-11-17", 12), run("2026-11-24", 9)];
 
   it("needs three weeks of running to compare with", () => {
-    expect(weekLoad(history.slice(0, 2), plan, now)).toBeNull();
+    expect(weekLoad(history.slice(0, 2), plan, [], now)).toBeNull();
   });
   it("puts this week in words against the usual range", () => {
-    expect(weekLoad(history, plan, now)).toMatchObject({ low: 8, high: 12, planned: 10, soFar: 0, word: "On track for your usual" });
-    expect(weekLoad(history, plan, now)!.history).toHaveLength(6);
-    expect(weekLoad([...history, run("2026-12-01", 9)], plan, now)!.word).toBe("In your range");
-    expect(weekLoad([...history, run("2026-12-01", 14)], plan, now)!.word).toBe("Above your usual");
+    expect(weekLoad(history, plan, [], now)).toMatchObject({ low: 8, high: 12, planned: 10, soFar: 0, word: "On track for your usual" });
+    expect(weekLoad(history, plan, [], now)!.history).toHaveLength(6);
+    expect(weekLoad([...history, run("2026-12-01", 9)], plan, [], now)!.word).toBe("In your range");
+    expect(weekLoad([...history, run("2026-12-01", 14)], plan, [], now)!.word).toBe("Above your usual");
   });
 });

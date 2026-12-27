@@ -83,7 +83,7 @@ const profile = z.object({
 });
 const plan = z.object({
   id, weekStartIso: stamp, generatedFromGoal: text,
-  sessions: z.array(planSession).max(50),
+  sessions: z.array(planSession).max(50), createdAt: stamp.optional(),
 });
 const coachNote = z.object({ key: id, coachId: coach, text: z.string().max(2_000), createdAt: stamp });
 const coachNotes = z.object({ daily: coachNote.optional(), weekly: coachNote.optional(), checkin: coachNote.optional() });

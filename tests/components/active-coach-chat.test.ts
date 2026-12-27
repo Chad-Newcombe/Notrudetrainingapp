@@ -85,7 +85,7 @@ describe("exact active coach persistence", () => {
     const closing = archiveCoachConversation("one");
     expect((await getCoachConversation("one"))?.status).toBe("active");
     resolvePlan(Response.json({ plan: next })); await closing;
-    expect(await getPlan()).toEqual(next);
+    expect(await getPlan()).toMatchObject(next);
     expect((await getCoachConversation("one"))?.resultLabels).toEqual(["Plan updated"]);
     expect((await getCoachConversation("one"))?.status).toBe("archived");
   });

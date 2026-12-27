@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { CoachSessionLifecycle } from "@/components/coach/CoachSessionLifecycle";
 import { backFallback } from "@/components/shell/EdgeSwipeBack";
+import { InstrumentPlate } from "@/components/week/InstrumentPlate";
 import { useNotrudeStore } from "@/lib/hooks/useNotrudeStore";
 import { onboardingRedirect } from "@/lib/navigation/onboarding";
 
@@ -28,6 +29,7 @@ export default function MainLayout({
   }, [ready, profile, plan, router]);
 
   if (!ready) {
+    if (home) return <InstrumentPlate />;
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-[var(--canvas-soft)] px-6">
         <p className="text-[var(--muted)]">Loading your week…</p>

@@ -23,6 +23,20 @@ export function runForSession(plan: TrainingPlan, session: PlanSession, runs: Ru
   return runs.filter((run) => sameDay(new Date(run.startedAt), day)).sort((a, b) => b.distanceM - a.distanceM)[0];
 }
 
+/** A run on a day before the week was planned: nobody asked for it, so it can't be missed. */
+export const beforePlan = (plan: TrainingPlan, session: PlanSession) =>
+  Boolean(plan.createdAt) && sessionDate(plan, session) < midnight(new Date(plan.createdAt!));
+
+/** Miles run this plan week: recorded runs, plus the planned distance of runs logged by hand that nothing recorded. */
+export function weekMiles(plan: TrainingPlan, logs: WorkoutLog[], allRuns: RunSummary[]): number {
+  const runs = usableRuns(allRuns);
+  const from = new Date(plan.weekStartIso);
+  const to = new Date(from); to.setDate(to.getDate() + 7);
+  const recorded = runs.filter((r) => { const t = Date.parse(r.startedAt); return t >= from.getTime() && t < to.getTime(); }).reduce((sum, r) => sum + r.distanceM / METERS_PER_MILE, 0);
+  const byHand = plan.sessions.filter((s) => logs.some((log) => log.sessionId === s.id && log.status === "completed") && !runForSession(plan, s, runs)).reduce((sum, s) => sum + milesOf(s), 0);
+  return Math.round((recorded + byHand) * 10) / 10;
+}
+
 /** Logs for planned runs that Apple Health shows were run, so nobody has to tick anything off. */
 export function logsFromRuns(plan: TrainingPlan, runs: RunSummary[], logs: WorkoutLog[]): WorkoutLog[] {
   return plan.sessions.flatMap((session) => {
@@ -115,7 +129,7 @@ export function signals(record: RunningRecord, plan: TrainingPlan, logs: Workout
   }
 
   // Missed two planned runs in a row: say so once, change nothing.
-  const missed = plan.sessions.filter((s) => sessionDate(plan, s) < midnight(now) && !logs.some((log) => log.sessionId === s.id)).sort((a, b) => b.dayIndex - a.dayIndex);
+  const missed = plan.sessions.filter((s) => sessionDate(plan, s) < midnight(now) && !beforePlan(plan, s) && !logs.some((log) => log.sessionId === s.id)).sort((a, b) => b.dayIndex - a.dayIndex);
   if (missed.length >= 2 && !dismissed.has(`missed:${week}`)) out.push({ id: `missed:${week}`, level: "note", text: "Noted. The plan's still here when you're ready.", actions: [{ label: "Thanks" }] });
 
   return out;
@@ -169,12 +183,11 @@ export type WeekLoad = { soFar: number; planned: number; low: number; high: numb
  * This week against the runner's usual: the range of their last four weeks with running, in words
  * rather than a percentage. Null until there are three such weeks to compare with.
  */
-export function weekLoad(runs: RunSummary[], plan: TrainingPlan, now = new Date()): WeekLoad | null {
+export function weekLoad(runs: RunSummary[], plan: TrainingPlan, logs: WorkoutLog[], now = new Date()): WeekLoad | null {
   const history = weeklyMiles(usableRuns(runs), now, 6);
   const weeks = history.slice(-4).filter(Boolean).sort((a, b) => a - b);
   if (weeks.length < 3) return null;
-  const from = new Date(plan.weekStartIso).getTime();
-  const soFar = Math.round(usableRuns(runs).filter((r) => Date.parse(r.startedAt) >= from).reduce((sum, r) => sum + r.distanceM / METERS_PER_MILE, 0) * 10) / 10;
+  const soFar = weekMiles(plan, logs, runs);
   const planned = plan.sessions.reduce((sum, s) => sum + milesOf(s), 0);
   const low = weeks[0]!, high = weeks.at(-1)!, usual = weeks[Math.floor(weeks.length / 2)]!;
   const word = soFar > high * 1.1 ? "Above your usual" : soFar >= low ? "In your range" : planned >= low && planned <= high * 1.1 ? "On track for your usual" : "Lighter than usual";

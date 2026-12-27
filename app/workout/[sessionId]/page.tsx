@@ -11,8 +11,8 @@ import { getCoach } from "@/lib/coaches/presets";
 import { DAY_LABELS } from "@/lib/dates";
 import { createId } from "@/lib/ids";
 import { onboardingRedirect } from "@/lib/navigation/onboarding";
-import { runForSession } from "@/lib/running/loop";
-import { METERS_PER_MILE, type RunSummary } from "@/lib/running/types";
+import { runForSession, weekMiles } from "@/lib/running/loop";
+import type { RunSummary } from "@/lib/running/types";
 import { getPlan, getProfile, listLogs, upsertLog } from "@/lib/store";
 import { getRunning } from "@/lib/store/running";
 import type { PlanSession, TrainingPlan, WorkoutLog } from "@/lib/types";
@@ -21,7 +21,7 @@ import type { PlanSession, TrainingPlan, WorkoutLog } from "@/lib/types";
 export default function RunPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const router = useRouter();
-  const [state, setState] = useState<{ plan: TrainingPlan; session: PlanSession | null; log?: WorkoutLog; run?: RunSummary; runs: RunSummary[]; coachName: string } | null>(null);
+  const [state, setState] = useState<{ plan: TrainingPlan; session: PlanSession | null; log?: WorkoutLog; run?: RunSummary; runs: RunSummary[]; logs: WorkoutLog[]; coachName: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export default function RunPage() {
       if (dest || !plan) return router.replace(dest ?? "/");
       const session = plan.sessions.find((s) => s.id === sessionId) ?? null;
       setState({
-        plan, session,
+        plan, session, logs,
         log: logs.findLast((log) => log.sessionId === sessionId),
         run: session && record ? runForSession(plan, session, record.runs) : undefined,
         runs: record?.runs ?? [], coachName: getCoach(profile?.coachId).name,
@@ -51,8 +51,7 @@ export default function RunPage() {
   const [kind, miles] = session.title.split(" · ");
   const minutes = session.steps.reduce((sum, step) => sum + (step.durationMin ?? 0), 0);
   const done = log && log.status !== "skipped";
-  const weekFrom = new Date(state.plan.weekStartIso).getTime();
-  const weekMiles = Math.round(state.runs.filter((r) => Date.parse(r.startedAt) >= weekFrom).reduce((sum, r) => sum + r.distanceM / METERS_PER_MILE, 0) * 10) / 10;
+  const weekSoFar = weekMiles(state.plan, state.logs, state.runs);
   const weekPlanned = state.plan.sessions.reduce((sum, s) => sum + Number(s.title.match(/([\d.]+) mi/)?.[1] ?? 0), 0);
   const runNumber = run ? state.runs.filter((r) => r.startedAt <= run.startedAt).length : 0;
   const drift = run?.hrThirds ? run.hrThirds[2] - run.hrThirds[0] : null;
@@ -100,7 +99,7 @@ export default function RunPage() {
       </section>
 
       {done && run ? (
-        <RunReceipt run={run} kind={kind ?? session.title} number={runNumber} weekMiles={weekMiles} weekPlanned={weekPlanned} note={note} coachName={state.coachName} />
+        <RunReceipt run={run} kind={kind ?? session.title} number={runNumber} weekMiles={weekSoFar} weekPlanned={weekPlanned} note={note} coachName={state.coachName} />
       ) : done ? (
         <section className="te-plate flex flex-col gap-1 p-4">
           <p className="te-label opacity-70">Done</p>
