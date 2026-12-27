@@ -63,6 +63,7 @@ function withMinutes(session: PlanSession, minutes: number, exercises?: PlanEdit
 /**
  * Applies edits in code so nothing else in the week can change.
  * Returns null when an edit cannot be applied exactly; the caller then falls back to a full rewrite.
+ * Returns the same plan object when every edit asked for a day that has passed; the notes say why.
  */
 export function applyPlanEdits(
   plan: TrainingPlan | null | undefined,
@@ -105,10 +106,15 @@ export function applyPlanEdits(
   // shortcut: one session per day, so a requested day that is taken gets the nearest free day; upgrade if days ever hold two sessions.
   const freeDay = (want: number) => {
     const taken = new Set(sessions.map((session) => session.dayIndex));
-    const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => !taken.has(d));
+    const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => d >= today && !taken.has(d));
     if (want >= 0) return free.sort((a, b) => Math.abs(a - want) - Math.abs(b - want) || b - a)[0];
     return free.find((d) => d > today) ?? free[free.length - 1];
   };
+
+  let refused = 0;
+  const refuse = (note: string) => { refused += 1; notes.push(note); };
+  const passed = (d: number) => `${DAY_LABELS[d]} this week has already passed, so nothing changed there. Pick today or a later day this week.`;
+  const full = "There is no free day left this week, so nothing changed.";
 
   for (const edit of edits) {
     const target = find(edit);
@@ -116,8 +122,10 @@ export function applyPlanEdits(
     if (edit.op === "add") {
       const name = edit.newActivity ?? edit.activity;
       const want = to >= 0 ? to : index(edit.day);
+      if (!name?.trim()) return null;
+      if (want >= 0 && want < today) { refuse(passed(want)); continue; }
       const dayIndex = freeDay(want);
-      if (!name?.trim() || dayIndex === undefined) return null;
+      if (dayIndex === undefined) { refuse(full); continue; }
       const inTheWay = sessions.find((session) => session.dayIndex === want);
       if (inTheWay) notes.push(`${DAY_LABELS[want]} already has ${inTheWay.title}, so ${titled(name)} went on ${DAY_LABELS[dayIndex]}.`);
       if (edit.runKind || /\brun\b/i.test(name)) {
@@ -150,9 +158,15 @@ export function applyPlanEdits(
       sessions = sessions.filter((session) => session.id !== target.id);
     } else if (edit.op === "move") {
       if (to < 0) return null;
+      if (to < today) { refuse(passed(to)); continue; }
       const other = sessions.find((session) => session.dayIndex === to && session.id !== target.id);
       if (other && logged.has(other.id)) return null;
-      if (other) other.dayIndex = target.dayIndex; // a taken day means the two sessions trade places
+      if (other) {
+        // A taken day means the two sessions trade places, unless that would send the other one into the past.
+        const spot = target.dayIndex >= today ? target.dayIndex : freeDay(to);
+        if (spot === undefined) { refuse(full); continue; }
+        other.dayIndex = spot;
+      }
       target.dayIndex = to;
     } else if ((edit.op === "set" || edit.op === "replace") && runOf(target) && (edit.op === "set" || /\brun\b/i.test(edit.newActivity ?? ""))) {
       const r = runOf(target)!;
@@ -174,6 +188,7 @@ export function applyPlanEdits(
       return null;
     }
   }
+  if (refused === edits.length) return plan;
   capWeek(plan, sessions, grown, run, notes);
   return { ...plan, sessions: sessions.sort((a, b) => a.dayIndex - b.dayIndex) };
 }

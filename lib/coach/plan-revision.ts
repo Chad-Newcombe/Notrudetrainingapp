@@ -107,16 +107,18 @@ export function preserveLoggedSessions(
   proposed: TrainingPlan,
   current: TrainingPlan | null,
   logs: WorkoutLog[],
+  /** Days before this one keep what the current plan had, so a rewrite only touches today onward. */
+  today = 0,
 ): TrainingPlan {
   if (!current || current.weekStartIso !== proposed.weekStartIso) return proposed;
   const loggedIds = new Set(logs.map((log) => log.sessionId));
-  const kept = current.sessions.filter((session) => loggedIds.has(session.id));
-  if (kept.length === 0) return proposed;
-  const loggedDays = new Set(kept.map((session) => session.dayIndex));
+  const kept = current.sessions.filter((session) => loggedIds.has(session.id) || session.dayIndex < today);
+  if (kept.length === 0 && today === 0) return proposed;
+  const keptDays = new Set(kept.map((session) => session.dayIndex));
   return {
     ...proposed,
     weekStartIso: current.weekStartIso,
-    sessions: [...kept, ...proposed.sessions.filter((session) => !loggedDays.has(session.dayIndex))]
+    sessions: [...kept, ...proposed.sessions.filter((session) => session.dayIndex >= today && !keptDays.has(session.dayIndex))]
       .sort((a, b) => a.dayIndex - b.dayIndex),
   };
 }

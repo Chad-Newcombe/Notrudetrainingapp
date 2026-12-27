@@ -40,3 +40,40 @@ describe("coach edits to runs", () => {
     expect(notes[0]).toContain("18 miles against your usual 10");
   });
 });
+
+describe("days that have already passed", () => {
+  const on = (after: TrainingPlan | null, id: string) => after?.sessions.find((s) => s.id === id)?.dayIndex;
+
+  it("leaves the plan alone and says why when asked to move a run to a past day", () => {
+    const before = plan();
+    const notes: string[] = [];
+    const edits: PlanEdit[] = [{ op: "move", day: "sunday", toDay: "monday" }];
+    const after = applyPlanEdits(before, edits, [], "move Sunday to Monday", THURSDAY, notes);
+    expect(after).toBe(before);
+    expect(summarizePlanEdits(before, after!, edits, notes)).toEqual(["Monday this week has already passed, so nothing changed there. Pick today or a later day this week."]);
+  });
+
+  it("still moves a run to today", () => {
+    expect(on(applyPlanEdits(plan(), [{ op: "move", day: "sunday", toDay: "friday" }], [], "move Sunday to Friday", 4), "sun")).toBe(4);
+  });
+
+  it("moves a missed run onto a busy day without sending that day's run into the past", () => {
+    const after = applyPlanEdits(plan(), [{ op: "move", day: "tuesday", toDay: "thursday" }], [], "move Tuesday to Thursday", THURSDAY);
+    expect([on(after, "tue"), on(after, "thu"), on(after, "sun")]).toEqual([3, 4, 6]);
+  });
+
+  it("changes nothing when a missed run has no free day to push the other run to", () => {
+    const before = plan();
+    const notes: string[] = [];
+    expect(applyPlanEdits(before, [{ op: "move", day: "tuesday", toDay: "sunday" }], [], "move Tuesday to Sunday", 6, notes)).toBe(before);
+    expect(notes[0]).toContain("no free day left");
+  });
+
+  it("never adds a run to a past day", () => {
+    const before = plan();
+    const add = (toDay: PlanEdit["toDay"], text: string, today: number) => applyPlanEdits(before, [{ op: "add", newActivity: "run", runKind: "easy", toDay }], [], text, today);
+    expect(add("wednesday", "add a run on Wednesday", THURSDAY)).toBe(before);
+    expect(add(null, "add a run", 6)).toBe(before); // Sunday is taken and nothing is left after it
+    expect(add("sunday", "add a run on Sunday", THURSDAY)!.sessions.map((s) => s.dayIndex)).toEqual([1, 3, 5, 6]);
+  });
+});

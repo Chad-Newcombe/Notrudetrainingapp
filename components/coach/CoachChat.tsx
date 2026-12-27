@@ -10,6 +10,7 @@ import { CoachAvatar } from "@/components/coach/CoachAvatar";
 import { CoachSwitchSuggestion } from "@/components/coach/CoachSwitchSuggestion";
 import { fixtureCoachFit, isExplicitStyleRequest, validatedCoachFit, type CoachFitSuggestion } from "@/lib/coaches/fit";
 import { CoachSwitcher } from "@/components/coach/CoachSwitcher";
+import { dayIndexInPlanWeek, weekStartIso } from "@/lib/dates";
 import { applyPlanEdits, summarizePlanEdits, type PlanEdit } from "@/lib/coach/plan-edit";
 import { PlanUpdateStatus } from "@/components/coach/PlanUpdateStatus";
 import { getCoach } from "@/lib/coaches/presets";
@@ -220,16 +221,23 @@ function CoachChatInner({
     pendingRevision.current = { id, conversation };
     setPlanUpdateState("updating");
     try {
+      const previous = activePlanRef.current;
+      let edited: TrainingPlan | null = null;
+      let summary: string[] | null = null;
+      try {
+        const parsed = edits ? JSON.parse(edits) as PlanEdit[] : [];
+        const notes: string[] = [];
+        edited = applyPlanEdits(previous, parsed, logs, conversation.findLast((turn) => turn.role === "user")?.content, undefined, notes, running.current);
+        if (edited) summary = summarizePlanEdits(previous, edited, parsed, notes);
+      } catch { /* fall back to a full rewrite */ }
+      if (edited && edited === previous) { // the day has passed: the coach said so and there is nothing to save
+        handledPlanMessageIds.current.add(id);
+        pendingRevision.current = null;
+        setPlanUpdateState("idle");
+        return;
+      }
       await trackCoachPlanTransition(conversationId, "updating", async () => {
-        const previous = activePlanRef.current;
-        let edited: TrainingPlan | null = null;
-        let summary: string[] | null = null;
-        try {
-          const parsed = edits ? JSON.parse(edits) as PlanEdit[] : [];
-          const notes: string[] = [];
-          edited = applyPlanEdits(previous, parsed, logs, conversation.findLast((turn) => turn.role === "user")?.content, undefined, notes, running.current);
-          if (edited) summary = summarizePlanEdits(previous, edited, parsed, notes);
-        } catch { /* fall back to a full rewrite */ }
+        const today = previous ? dayIndexInPlanWeek(previous.weekStartIso) : null;
         const response = edited ? Response.json({ plan: edited }) : await fetch("/api/plan", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -238,6 +246,8 @@ function CoachChatInner({
             currentPlan: previous,
             logs,
             conversation,
+            today,
+            weekStartIso: previous && today !== null ? previous.weekStartIso : weekStartIso(),
           }),
         });
         if (!response.ok) throw new Error("Plan request failed");

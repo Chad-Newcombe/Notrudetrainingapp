@@ -4,6 +4,7 @@ import { EMPATHY_SYSTEM_RULES } from "@/lib/ai/empathy";
 import { fixturePlanForProfile } from "@/lib/ai/fixtures";
 import { getModel, localGenerationOptions } from "@/lib/ai/model";
 import { getCoach } from "@/lib/coaches/presets";
+import { DAY_LABELS } from "@/lib/dates";
 import { normalizePlanFromSchema } from "@/lib/ai/normalize-plan";
 import { planSchema } from "@/lib/ai/schemas";
 import { adjustFixturePlanForConversation, conversationForPlan, enforceLatestTimeConstraint, limitRevisionSessions, preserveLoggedSessions, type PlanConversationTurn } from "@/lib/coach/plan-revision";
@@ -33,16 +34,25 @@ export async function POST(req: Request) {
     newWeek?: boolean;
     lastWeek?: TrainingPlan | null;
     training?: unknown;
+    /** Today's day in the current plan's week, Monday 0. Missing when that week is over. */
+    today?: number | null;
+    /** The phone's Monday. The server runs on UTC, so its own week start is hours off. */
+    weekStartIso?: string;
   };
   const { profile, notes, currentPlan, logs = [] } = body;
   const conversation = conversationForPlan(body.conversation ?? []);
+  const today = DAY_LABELS[body.today ?? -1] ? body.today! : 0;
+  const finish = (draft: TrainingPlan) => {
+    const dated = typeof body.weekStartIso === "string" && !Number.isNaN(Date.parse(body.weekStartIso)) ? { ...draft, weekStartIso: body.weekStartIso } : draft;
+    const constrained = enforceLatestTimeConstraint(dated, currentPlan ?? null, conversation);
+    // The session limit goes first, so runs already behind them never crowd out the days ahead.
+    return preserveLoggedSessions(limitRevisionSessions(constrained, conversation, logs), currentPlan ?? null, logs, today);
+  };
 
   const model = getModel();
   if (!model) {
     const draft = adjustFixturePlanForConversation(fixturePlanForProfile(profile), conversation);
-    const constrained = enforceLatestTimeConstraint(draft, currentPlan ?? null, conversation);
-    const plan = limitRevisionSessions(preserveLoggedSessions(constrained, currentPlan ?? null, logs), conversation, logs);
-    return Response.json({ plan, source: "fixture" });
+    return Response.json({ plan: finish(draft), source: "fixture" });
   }
 
   const result = await generateText({
@@ -50,19 +60,11 @@ export async function POST(req: Request) {
     ...localGenerationOptions(req.signal, 360_000),
     maxOutputTokens: 4000,
     output: Output.object({ schema: planSchema }),
-    system: `${EMPATHY_SYSTEM_RULES}\nReturn a one-week training plan as JSON matching the schema. Use profile.intakeBrief.trainingApproach, when present, to adapt schedule, setting, and session design. Use progressSignal in the rationale where it fits. When a conversation is provided, revise the current plan using the user's latest stated constraints and preferences. When currentPlan is provided, change only what the user asked for and return every other session exactly as it is in currentPlan, with the same day, title, intensity, and steps. Put an added session on a day that has no session. If the user asks for a harder or easier plan, change intensity, duration, or session count to match, starting from the current plan. User statements are the source of truth; do not treat the assistant's guesses as facts. Keep completed or logged sessions out of the new schedule; the app preserves them. Keep sessions that remain in the week practical for the time the user has. Honor explicit constraints and ask no questions in the plan. Include 3–4 scheduled sessions maximum; rest days need no session. Use dayIndex 0 for Monday through 6 for Sunday. Keep each rationale to one sentence, written in ${getCoach(profile.coachId).name}'s voice: ${getCoach(profile.coachId).core}\n${PROGRAMMING_RULES}`,
+    system: `${EMPATHY_SYSTEM_RULES}\nReturn a one-week training plan as JSON matching the schema. Use profile.intakeBrief.trainingApproach, when present, to adapt schedule, setting, and session design. Use progressSignal in the rationale where it fits. When a conversation is provided, revise the current plan using the user's latest stated constraints and preferences. When currentPlan is provided, change only what the user asked for and return every other session exactly as it is in currentPlan, with the same day, title, intensity, and steps. Put an added session on a day that has no session. If the user asks for a harder or easier plan, change intensity, duration, or session count to match, starting from the current plan. User statements are the source of truth; do not treat the assistant's guesses as facts. When today is provided, schedule only today and later days of the week. Keep completed or logged sessions out of the new schedule; the app preserves them. Keep sessions that remain in the week practical for the time the user has. Honor explicit constraints and ask no questions in the plan. Include 3–4 scheduled sessions maximum; rest days need no session. Use dayIndex 0 for Monday through 6 for Sunday. Keep each rationale to one sentence, written in ${getCoach(profile.coachId).name}'s voice: ${getCoach(profile.coachId).core}\n${PROGRAMMING_RULES}`,
     prompt: JSON.stringify(body.newWeek
       ? { task: "Plan the coming week. Build on lastWeek and the training summary: keep what worked, progress gently where sessions felt easy, ease back where they felt hard, and drop load after pain.", profile, lastWeek: body.lastWeek, training: body.training }
-      : { profile, notes, conversation, currentPlan, logs: logs.slice(-14) }),
+      : { profile, notes, conversation, currentPlan, today: DAY_LABELS[body.today ?? -1], logs: logs.slice(-14) }),
   });
 
-  const constrained = enforceLatestTimeConstraint(
-    normalizePlanFromSchema(result.output, profile), currentPlan ?? null, conversation,
-  );
-  const plan = limitRevisionSessions(
-    preserveLoggedSessions(constrained, currentPlan ?? null, logs),
-    conversation,
-    logs,
-  );
-  return Response.json({ plan, source: "model" });
+  return Response.json({ plan: finish(normalizePlanFromSchema(result.output, profile)), source: "model" });
 }

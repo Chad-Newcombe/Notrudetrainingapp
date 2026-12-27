@@ -38,3 +38,12 @@ it("starts the reply before the plan check, and rewrites it only when the plan c
   expect(model.stream.mock.calls[1][0].system).toContain("Thursday");
   expect(response.headers.get("X-Notrude-Plan-Change")).toBeTruthy();
 });
+it("tells the coach nothing moved when the day asked for has passed", async () => {
+  const { runSession } = await import("@/lib/running/plan-engine");
+  const plan = { id: "p", weekStartIso: "2026-11-30", generatedFromGoal: "Run", sessions: [runSession("easy", 2, 5, [600, 660], "sat")] };
+  await POST(new Request("http://localhost/api/coach", { method: "POST", body: JSON.stringify({ profile: { coachId: "river" }, plan, today: "2026-12-03", messages: [{ role: "user", parts: [{ type: "text", text: "move Saturday to Tuesday" }] }] }) }));
+  const system = model.stream.mock.calls.at(-1)![0].system;
+  expect(system).toContain("a plan change the app did not make");
+  expect(system).toContain("Tuesday this week has already passed");
+  expect(system).not.toContain("the app has saved exactly this change");
+});

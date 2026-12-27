@@ -89,6 +89,22 @@ describe("exact active coach persistence", () => {
     expect((await getCoachConversation("one"))?.resultLabels).toEqual(["Plan updated"]);
     expect((await getCoachConversation("one"))?.status).toBe("archived");
   });
+  it("saves nothing and rewrites nothing when the day asked for has passed", async () => {
+    vi.useFakeTimers({ now: new Date(2026, 10, 12, 12), toFake: ["Date"] }); // a Thursday
+    try {
+      const plan: TrainingPlan = { id: "old", weekStartIso: "2026-11-09", generatedFromGoal: "Run", sessions: [{ id: "sat", dayIndex: 5, title: "Easy run", rationale: "r", intensity: "easy", steps: [] }] };
+      await savePlan(plan); await saveCoachConversation(record);
+      vi.mocked(fetch).mockImplementation(async () => Response.json({ text: "Tuesday has passed." }, { headers: { "X-Notrude-Fixture": "1", "X-Notrude-Plan-Change": encodeURIComponent(JSON.stringify([{ op: "move", day: "saturday", toDay: "tuesday" }])) } }));
+      render(createElement(CoachChat, { conversation: record, profile, plan, logs: [] }));
+      await screen.findByRole("textbox"); send("move Saturday to Tuesday");
+      await screen.findByText("Tuesday has passed.");
+      await waitFor(async () => expect((await getCoachConversation("one"))?.messages).toHaveLength(2));
+      expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url) === "/api/plan")).toBe(false);
+      expect((await getPlan())?.sessions[0].dayIndex).toBe(5);
+      expect((await getCoachConversation("one"))?.resultLabels).toEqual([]);
+      expect(screen.queryByText("Your plan wasn't changed.")).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
   it("does not recreate a plan when clearAll interrupts archive waiting for that plan", async () => {
     const previous: TrainingPlan = { id: "old", weekStartIso: "2026-11-09", sessions: [], generatedFromGoal: "Walk" };
     await savePlan(previous); await saveCoachConversation(record);

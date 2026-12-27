@@ -17,28 +17,25 @@ Open app > connect Apple Health > first read > pick a goal > save or skip > your
 ## Where it's at
 **Works** (checked Dec 27, 2026 as a new guest in a browser, with sample runs):
 - Onboarding from start to first week, then logging a run and a check-in
-- Your week as the 3D instrument: every day, week view, log and undo, check-in, week over, failed save, no-3D fallback, light and dark
+- Your week as the 3D instrument: every day, week view, log and undo, check-in, week over, failed save, no-3D fallback, light and dark; smooth on Chad's iPhone
 - Plan, progress, settings, inbox and privacy pages open
-- Coach chat with built-in demo replies, including moving a run
-- Live app moved to Neon (project "Not Rude Training", empty start): tables built, signed-out checks and the start of Google sign-in work
-- Live coach refuses signed-out requests; 401 tests, types and lint pass
+- Coach chat with built-in demo replies, including moving a run; past days are refused and a plan rewrite keeps earlier days and logged runs
+- Live app moved to Neon (project "Not Rude Training", empty start): tables built, sign-up and a saved run confirmed by Chad
+- Live coach refuses signed-out requests; 409 tests, types and lint pass
 
-**Not checked this time:** a full sign-up and saved run on Neon, the instrument on a real iPhone (speed, touch, battery), Apple Health and sign-in on a real iPhone, a live Claude reply, undoing a change
+**Not checked this time:** Apple Health and sign-in on a real iPhone, a live Claude reply, undoing a change
 
 **Broken or unfinished:**
-- The coach will move a run to a day that has already passed
+- If last week's plan is still open, the coach can still edit it as if it were this week
 - No error alerts (no Sentry), so failures are found by hand
 - Email is off: Vercel has no `RESEND_API_KEY`, `EMAIL_FROM` or `CRON_SECRET`
 
 ## Next
-**Get the new Your week onto a real iPhone.** Built, checked in a browser and deployed on Dec 27, 2026.
-Approved design: https://claude.ai/artifact/PmhKakPm4JKdxjeddGYbF5
-Done when: it runs smoothly on an iPhone with real runs.
+**Redesign the next screen to match Your week.** Design first, Chad approves, then build. Your week is live and smooth on an iPhone (Dec 27, 2026).
+Done when: the next screen's design is approved.
 
 ## Parked
 Do not start these.
-- The coach moving runs to past days (above)
-- Redesign of the other screens, until Your week is right on a phone
 - Flutter (decide after the redesign is approved)
 - Sync runs while the app is closed
 - Move email bookkeeping out of the running record; the phone and email job can overwrite each other

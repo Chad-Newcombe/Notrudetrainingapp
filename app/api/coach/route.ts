@@ -67,7 +67,7 @@ async function planRequest(model: NonNullable<ReturnType<typeof getModel>>, text
 }
 
 // The voice and context stay the same through a chat and are cached; the reminder follows the latest message.
-function buildCoachSystem(body: CoachRequestBody, planChange: boolean, saved?: string[]) {
+function buildCoachSystem(body: CoachRequestBody, planChange: boolean, saved?: string[], refused = false) {
   return cachedSystem([
     coachVoiceInstructions(body.profile, body.relationship),
     "Use the approved intakeBrief to tailor suggestions, support after disruptions, and how you recognize progress. Use only the relevant notes and turn them into actions or questions. Do not recite the notes or infer missing preferences.",
@@ -86,7 +86,7 @@ function buildCoachSystem(body: CoachRequestBody, planChange: boolean, saved?: s
       healthSummary: body.healthSummary ?? null,
       continuationSummary: typeof body.continuationSummary === "string" && body.messages.filter((message) => message.role === "user").length === 1 ? body.continuationSummary.slice(0, 220) : undefined,
     }),
-  ].join("\n\n"), coachReplyReminder(body.profile, lastUserText(body.messages), planChange, saved));
+  ].join("\n\n"), coachReplyReminder(body.profile, lastUserText(body.messages), planChange, saved, refused));
 }
 
 export async function POST(req: Request) {
@@ -122,7 +122,7 @@ export async function POST(req: Request) {
   const reply = (planChange: boolean, applied: ReturnType<typeof apply>, signal: AbortSignal) => streamText({
     model,
     ...localGenerationOptions(signal),
-    system: buildCoachSystem({ ...body, plan: applied?.edited ?? body.plan }, planChange, applied?.saved),
+    system: buildCoachSystem({ ...body, plan: applied?.edited ?? body.plan }, planChange, applied?.saved, !!applied && applied.edited === body.plan),
     messages,
     maxOutputTokens,
     // A dropped draft ends in an abort; that isn't a failure worth logging.
