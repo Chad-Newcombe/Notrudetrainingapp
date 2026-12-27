@@ -61,7 +61,7 @@ export default function PrivacyPage() {
         <p>These companies process data so the app can work. We don’t allow anyone to use it for their own advertising.</p>
         <List items={[
           <><strong className="text-[var(--app-text)]">Anthropic</strong> writes coach replies and plan changes. It receives your messages, goal, plan, recent logs, coach notes and a summary of your Apple Health data, such as weekly miles, sleep, resting heart rate and weight. We don’t attach your name or email, but anything you type in a chat is sent. Its <a className="underline underline-offset-4" href="https://www.anthropic.com/legal/commercial-terms">commercial terms</a> say it may not train its models on this content. It normally deletes it within 30 days, and keeps it longer when the law or its safety rules require.</>,
-          <><strong className="text-[var(--app-text)]">Supabase</strong> hosts our database, and <strong className="text-[var(--app-text)]">Vercel</strong> hosts the app.</>,
+          <><strong className="text-[var(--app-text)]">Neon</strong> hosts our database, and <strong className="text-[var(--app-text)]">Vercel</strong> hosts the app.</>,
           <><strong className="text-[var(--app-text)]">Resend</strong> delivers our emails, which include your running summary.</>,
           <><strong className="text-[var(--app-text)]">Apple and Google</strong> confirm who you are if you sign in with them.</>,
         ]} />

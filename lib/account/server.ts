@@ -76,7 +76,7 @@ const runtime = globalThis as typeof globalThis & {
   notrudeAccountServices?: ReturnType<typeof prepare>;
 };
 
-/** Accounts are on when the server has an auth secret, its public URL and a Postgres DATABASE_URL (Supabase). */
+/** Accounts are on when the server has an auth secret, its public URL and a Postgres DATABASE_URL (Neon). */
 export function getAccountServices() {
   const secret = process.env.BETTER_AUTH_SECRET;
   const url = process.env.BETTER_AUTH_URL;

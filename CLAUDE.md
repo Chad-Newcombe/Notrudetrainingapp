@@ -5,7 +5,7 @@ Follow the app-workflow skill for every session and every screen.
 ## What this is
 A running coach for people with a watch: it reads their runs from Apple Health, builds a week around what they already do, and speaks up only when it matters.
 
-- Stack: Next.js 15, React 19, Tailwind 4, better-auth on Supabase Postgres, Claude for the coach, Vercel, Capacitor 8 iOS shell that loads the live site
+- Stack: Next.js 15, React 19, Tailwind 4, better-auth on Neon Postgres, Claude for the coach, Vercel, Capacitor 8 iOS shell that loads the live site
 - Run: `npm run dev` (Node 24)
 - Test: `npm test`, `npx tsc --noEmit`, `npm run lint`
 - Live at: https://notrude.vercel.app, TestFlight (tag `testflight-10`)
@@ -20,9 +20,10 @@ Open app > connect Apple Health > first read > pick a goal > save or skip > your
 - Your week as the 3D instrument: every day, week view, log and undo, check-in, week over, failed save, no-3D fallback, light and dark
 - Plan, progress, settings, inbox and privacy pages open
 - Coach chat with built-in demo replies, including moving a run
+- Live app moved to Neon (project "Not Rude Training", empty start): tables built, signed-out checks and the start of Google sign-in work
 - Live coach refuses signed-out requests; 401 tests, types and lint pass
 
-**Not checked this time:** the instrument on a real iPhone (speed, touch, battery), Apple Health and sign-in on a real iPhone, a live Claude reply, undoing a change
+**Not checked this time:** a full sign-up and saved run on Neon, the instrument on a real iPhone (speed, touch, battery), Apple Health and sign-in on a real iPhone, a live Claude reply, undoing a change
 
 **Broken or unfinished:**
 - The coach will move a run to a day that has already passed
@@ -30,9 +31,9 @@ Open app > connect Apple Health > first read > pick a goal > save or skip > your
 - Email is off: Vercel has no `RESEND_API_KEY`, `EMAIL_FROM` or `CRON_SECRET`
 
 ## Next
-**Get the new Your week onto a real iPhone.** Built and checked in a browser on Dec 27, 2026, on branch `your-week-instrument`.
+**Get the new Your week onto a real iPhone.** Built, checked in a browser and deployed on Dec 27, 2026.
 Approved design: https://claude.ai/artifact/PmhKakPm4JKdxjeddGYbF5
-Done when: it is deployed, and it runs smoothly on an iPhone with real runs.
+Done when: it runs smoothly on an iPhone with real runs.
 
 ## Parked
 Do not start these.

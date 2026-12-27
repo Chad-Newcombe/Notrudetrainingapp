@@ -126,15 +126,15 @@ Profile, plan, logs, chat, and health connections live in **IndexedDB** in the b
 
 ## Accounts and saved training data
 
-Guest mode saves data in this browser. Accounts are stored in Postgres (Supabase in production). To enable them, add these settings to `.env.local` (or the Vercel project) before starting the app.
+Guest mode saves data in this browser. Accounts are stored in Postgres (Neon in production). To enable them, add these settings to `.env.local` (or the Vercel project) before starting the app.
 
 ```dotenv
 BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=replace-with-your-generated-secret
-DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
+DATABASE_URL=postgresql://<user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/neondb?sslmode=require
 ```
 
-Use the Supabase **Transaction pooler** connection string (Connect → Transaction pooler); it suits short serverless requests. Accounts stay off until all three are set.
+Use the Neon **pooled** connection string (Connect → Connection pooling on); it suits short serverless requests. Accounts stay off until all three are set.
 
 Generate a secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Keep it out of Git. Open the exact origin in `BETTER_AUTH_URL` in your browser. Use an HTTPS origin on a hosted server.
 
